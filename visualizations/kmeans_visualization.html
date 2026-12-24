@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>K-Means — Interactive Tutorial</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --text: #172033;
+    --muted: #5b677a;
+    --accent: #2563eb;
+    --accent2: #7c3aed;
+    --good: #047857;
+    --warn: #b45309;
+    --border: #dbe3ee;
+    --centroid: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 28px 32px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0 0 4px; font-size: clamp(24px, 4vw, 36px); }
+  header p { margin: 0; color: var(--muted); font-size: 15px; }
+  .eyebrow {
+    color: var(--good);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  main { max-width: 1500px; margin: 0 auto; }
+  .tabbar {
+    display: flex;
+    gap: 8px;
+    padding: 0 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tabbar button { border-radius: 8px 8px 0 0; border-bottom: 0; padding: 11px 16px; }
+  .tabbar button[aria-selected="true"] {
+    color: var(--accent);
+    background: var(--panel);
+    box-shadow: inset 0 2px var(--accent);
+  }
+  .tab-panel[hidden] { display: none; }
+  .intro { padding: 24px 32px 32px; }
+  .intro h2 {
+    max-width: 800px;
+    margin: 8px 0 12px;
+    font-size: clamp(25px, 4vw, 40px);
+    line-height: 1.15;
+  }
+  .intro > p { max-width: 800px; color: var(--muted); font-size: 17px; }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 16px;
+    padding: 20px 32px 32px;
+  }
+  #panel-k .layout { grid-template-columns: minmax(0, 1fr) 360px; }
+  @media (max-width: 1100px) {
+    .layout, #panel-k .layout { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(15,23,42,.045);
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    color: var(--accent);
+    font-size: 15px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .lesson-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+  .lesson-grid .card h2 { text-transform: none; font-size: 16px; letter-spacing: 0; }
+  .lesson-grid .card p { margin-bottom: 0; color: var(--muted); font-size: 14px; }
+  .callout {
+    max-width: 940px;
+    padding: 14px 16px;
+    border: 1px solid #a7f3d0;
+    border-radius: 10px;
+    background: #ecfdf5;
+  }
+  .story-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 16px; }
+  .story-grid p { margin: 0; color: var(--muted); font-size: 14px; }
+  canvas { display: block; width: 100%; }
+  #scatter { height: 480px; cursor: crosshair; }
+  #elbow { height: 360px; cursor: crosshair; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  button, select {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel2);
+    color: var(--text);
+    font: inherit;
+  }
+  button { padding: 8px 14px; cursor: pointer; transition: .15s; }
+  button:hover { background: #e8efff; border-color: var(--accent); }
+  button.primary { color: #fff; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: #1d4ed8; }
+  button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 3px solid rgba(37,99,235,.28);
+    outline-offset: 2px;
+  }
+  select { padding: 8px 10px; font-size: 14px; }
+  label { color: var(--muted); font-size: 14px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .range-label { display: flex; justify-content: space-between; gap: 10px; }
+  .status { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .status div { padding: 8px 10px; border-radius: 8px; background: var(--panel2); }
+  .status b {
+    display: block;
+    color: var(--accent);
+    font-size: 11px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .status span { font: 15px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; color: var(--muted); font-size: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+  .cluster-dot { border-radius: 3px; }
+  .explain { color: var(--muted); font-size: 14px; }
+  .note { color: var(--muted); font-size: 12px; }
+  .step-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    background: var(--panel2);
+    font-size: 13px;
+  }
+  .concept-box { margin-top: 10px; padding: 12px; border-radius: 8px; background: var(--panel2); font-size: 13px; }
+  .concept-box h3 { margin: 0 0 6px; color: var(--accent); font-size: 13px; }
+  .concept-box code { color: var(--accent2); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .tooltip {
+    position: fixed;
+    z-index: 20;
+    display: none;
+    max-width: 280px;
+    padding: 7px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--text);
+    box-shadow: 0 8px 24px rgba(15,23,42,.16);
+    font-size: 12px;
+    pointer-events: none;
+  }
+  @media (max-width: 700px) {
+    header { padding: 20px 16px 14px; }
+    .tabbar { padding: 0 16px; overflow-x: auto; }
+    .tabbar button { white-space: nowrap; }
+    .intro { padding: 20px 16px; }
+    .lesson-grid, .story-grid { grid-template-columns: 1fr; }
+    .layout { padding: 16px; }
+    #scatter { height: 360px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">A visual, hands-on lesson</div>
+  <h1>🎯 K-Means — Interactive Tutorial</h1>
+  <p>Watch points find their nearest center, see centers move, and explore how to choose K.</p>
+</header>
+
+<main>
+  <nav class="tabbar" role="tablist" aria-label="K-Means lesson sections">
+    <button id="tab-start" role="tab" aria-selected="true" aria-controls="panel-start" tabindex="0">Start here</button>
+    <button id="tab-lab" role="tab" aria-selected="false" aria-controls="panel-lab" tabindex="-1">K-Means lab</button>
+    <button id="tab-k" role="tab" aria-selected="false" aria-controls="panel-k" tabindex="-1">Choosing K</button>
+  </nav>
+
+  <section id="panel-start" class="tab-panel intro" role="tabpanel" aria-labelledby="tab-start">
+    <div class="eyebrow">The big idea</div>
+    <h2>Sort similar things into groups by distance.</h2>
+    <p>K-Means is an unsupervised learning algorithm. You choose how many groups to look for; the algorithm places a center for each group, assigns every point to its closest center, and moves each center to the average of its assigned points.</p>
+    <div class="lesson-grid">
+      <article class="card"><h2>1 · Choose K centers</h2><p>K is the number of clusters you ask the algorithm to find. Starting centers can change the final answer.</p></article>
+      <article class="card"><h2>2 · Assign, then average</h2><p>Each point joins its nearest center. Each center moves to the mean (average) of the points in its group.</p></article>
+      <article class="card"><h2>3 · Repeat until stable</h2><p>Assignments and centers update again and again until the groups stop changing much. This is one local solution, not always the best possible one.</p></article>
+    </div>
+    <div class="callout"><b>Everyday example:</b> A shop might group customers using visit frequency and spending score. K-Means can find broad customer segments, but people do not naturally fall into perfectly separate groups—the result depends on the features, scaling, K, and starting centers.</div>
+    <div class="story-grid">
+      <article class="card"><h2>Good fit</h2><p>Works best when groups are reasonably compact, separated, and described by numeric features measured on comparable scales.</p></article>
+      <article class="card"><h2>Use care</h2><p>K-Means prefers round-ish groups, is sensitive to outliers and feature scales, and always assigns every point to a cluster. It does not discover a “correct” K automatically.</p></article>
+    </div>
+    <div class="controls" style="margin-top:20px">
+      <button class="primary" data-open-tab="tab-lab">Try the clustering lab →</button>
+      <button data-open-tab="tab-k">Explore the elbow chart</button>
+    </div>
+  </section>
+
+  <section id="panel-lab" class="tab-panel" role="tabpanel" aria-labelledby="tab-lab" hidden>
+    <div class="layout">
+      <div>
+        <article class="card" style="margin-bottom:16px">
+          <h2>Customer groups on two measurements</h2>
+          <canvas id="scatter" aria-label="Interactive scatter plot of points, assigned clusters, and moving centroids"></canvas>
+          <div class="legend" id="clusterLegend"></div>
+          <p class="explain">Hover a dot to inspect its measurements and assigned center. Each point takes the color of its nearest center; the large diamond marks that center. Axes are example features, not real customer records.</p>
+        </article>
+        <article class="card">
+          <h2>What changed this iteration?</h2>
+          <div class="step-box" id="stepBox" aria-live="polite">Start a run to see assignments and centers update.</div>
+          <div class="status">
+            <div><b>Iterations</b><span id="iterationStat">0</span></div>
+            <div><b>Within-cluster squared distance</b><span id="inertiaStat">—</span></div>
+            <div><b>Center movement</b><span id="shiftStat">—</span></div>
+            <div><b>Convergence</b><span id="convergenceStat">Not yet</span></div>
+          </div>
+        </article>
+      </div>
+
+      <aside>
+        <article class="card" style="margin-bottom:16px">
+          <h2>Set up the experiment</h2>
+          <div class="controls">
+            <label for="dataset">Example data:</label>
+            <select id="dataset">
+              <option value="customers">Customer segments</option>
+              <option value="uneven">Groups with different spreads</option>
+              <option value="moons">Curved groups (K-Means limitation)</option>
+              <option value="outliers">Groups with outliers</option>
+            </select>
+          </div>
+          <div style="margin:14px 0">
+            <label class="range-label" for="kSlider"><span>Number of clusters (K)</span><b><span id="kValue">3</span></b></label>
+            <input id="kSlider" type="range" min="1" max="8" step="1" value="3">
+          </div>
+          <div class="controls">
+            <label for="initialization">Starting centers:</label>
+            <select id="initialization">
+              <option value="kmeans++">K-Means++ (spread out)</option>
+              <option value="random">Random data points</option>
+            </select>
+          </div>
+          <p class="note" id="datasetNote">Three compact customer groups make a friendly first example.</p>
+          <div class="controls" style="margin-top:16px">
+            <button id="resetButton">↻ New starting centers</button>
+            <button id="stepButton">Step once</button>
+            <button id="runButton" class="primary">▶ Run</button>
+          </div>
+          <div class="concept-box">
+            <h3>What does “inertia” mean?</h3>
+            It is the sum of squared distances from points to their assigned centers. Lower means points are closer to their centers—but it almost always falls as K grows, so do not simply choose the largest K.
+          </div>
+        </article>
+        <article class="card">
+          <h2>Remember</h2>
+          <div class="concept-box"><h3>K is a choice</h3>Try a few values in the <b>Choosing K</b> tab. The elbow chart is a clue, not an automatic answer.</div>
+          <div class="concept-box"><h3>Scale matters</h3>Features with larger numeric ranges can dominate Euclidean distance. Standardize features first when their units or ranges differ.</div>
+          <div class="concept-box"><h3>Starting centers matter</h3>K-Means++ spreads initial centers out and often gives a useful start. Different starts can still lead to different local solutions.</div>
+        </article>
+      </aside>
+    </div>
+  </section>
+
+  <section id="panel-k" class="tab-panel" role="tabpanel" aria-labelledby="tab-k" hidden>
+    <div class="layout">
+      <article class="card">
+        <h2>Elbow method · compare K with inertia</h2>
+        <canvas id="elbow" aria-label="Interactive elbow chart showing within-cluster squared distance for different K values"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--accent)"></i>Best inertia from repeated K-Means++ starts</span>
+          <span><i class="dot" style="background:var(--warn)"></i>Selected K</span>
+        </div>
+        <p class="explain">Hover for values. Click a point to try that K in the lab. The plotted score uses repeated starts so one unlucky initialization is less likely to dominate the comparison.</p>
+      </article>
+      <aside>
+        <article class="card">
+          <h2>How to read this chart</h2>
+          <div class="concept-box"><h3>Look for a bend</h3>Inertia drops as K increases. Look for a point where adding another cluster gives a much smaller improvement: the “elbow”.</div>
+          <div class="concept-box"><h3>It is a judgment call</h3>Some datasets have no obvious elbow. Compare several plausible K values and ask whether the groups are useful and interpretable for your task.</div>
+          <div class="concept-box"><h3>Not a quality score by itself</h3>Inertia always favors more clusters. It does not tell you whether segments are meaningful, balanced, or useful in the real world.</div>
+          <div class="step-box" id="elbowSummary" aria-live="polite">Calculating comparison scores…</div>
+          <div class="controls" style="margin-top:14px">
+            <button class="primary" data-open-tab="tab-lab">Open selected K in the lab →</button>
+          </div>
+        </article>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<div class="tooltip" id="tooltip"></div>
+<script>
+const PALETTE = ['#2563eb','#7c3aed','#0891b2','#059669','#d97706','#c026d3','#0d9488','#e11d48'];
+const DATASETS = {
+  customers: {
+    xLabel: 'Monthly visits',
+    yLabel: 'Spending score',
+    note: 'Three compact customer groups make a friendly first example.',
+    make: () => makeBlobs([[20,25],[72,75],[75,25]], [7,8,7], [34,34,32], 41),
+  },
+  uneven: {
+    xLabel: 'Feature one',
+    yLabel: 'Feature two',
+    note: 'The groups have different spreads. K-Means still uses one distance-based center per group.',
+    make: () => makeBlobs([[25,70],[74,73],[52,24]], [3,12,7], [30,45,35], 17),
+  },
+  moons: {
+    xLabel: 'Feature one',
+    yLabel: 'Feature two',
+    note: 'Curved groups are a challenge: K-Means divides space by nearest centers, not by curved connectivity.',
+    make: () => makeMoons(43),
+  },
+  outliers: {
+    xLabel: 'Feature one',
+    yLabel: 'Feature two',
+    note: 'A few distant observations can pull the average centers away from the dense groups.',
+    make: () => makeBlobs([[25,25],[74,25],[50,75]], [6,7,6], [36,36,36], 29, [[3,92],[94,90],[92,5],[5,4]]),
+  },
+};
+
+function randomGenerator(seed) {
+  return function() {
+    seed |= 0;
+    seed = seed + 0x6D2B79F5 | 0;
+    let value = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    value = value + Math.imul(value ^ value >>> 7, 61 | value) ^ value;
+    return ((value ^ value >>> 14) >>> 0) / 4294967296;
+  };
+}
+function randomNormal(random) {
+  const u1 = Math.max(random(), 1e-12);
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * random());
+}
+function makeBlobs(centers, spreads, sizes, seed, outliers = []) {
+  const random = randomGenerator(seed);
+  const points = [];
+  centers.forEach((center, cluster) => {
+    for (let i = 0; i < sizes[cluster]; i++) {
+      points.push([
+        center[0] + randomNormal(random) * spreads[cluster],
+        center[1] + randomNormal(random) * spreads[cluster],
+      ]);
+    }
+  });
+  return points.concat(outliers.map(point => point.slice()));
+}
+function makeMoons(seed) {
+  const random = randomGenerator(seed);
+  const points = [];
+  for (let i = 0; i < 50; i++) {
+    const angle = Math.PI * i / 49;
+    points.push([
+      27 + Math.cos(angle) * 20 + randomNormal(random) * 2,
+      56 + Math.sin(angle) * 17 + randomNormal(random) * 2,
+    ]);
+    points.push([
+      53 - Math.cos(angle) * 20 + randomNormal(random) * 2,
+      43 - Math.sin(angle) * 17 + randomNormal(random) * 2,
+    ]);
+  }
+  return points;
+}
+
+function squaredDistance(a, b) {
+  const dx = a[0] - b[0], dy = a[1] - b[1];
+  return dx * dx + dy * dy;
+}
+function nearestCenter(point, centers) {
+  let best = 0, distance = Infinity;
+  centers.forEach((center, index) => {
+    const current = squaredDistance(point, center);
+    if (current < distance) { best = index; distance = current; }
+  });
+  return best;
+}
+function initializeCenters(points, k, method, random) {
+  const centers = [];
+  const chosen = new Set();
+  const chooseUnselected = () => {
+    const candidates = points.map((_, index) => index).filter(index => !chosen.has(index));
+    const index = candidates[Math.floor(random() * candidates.length)];
+    chosen.add(index);
+    return points[index].slice();
+  };
+  centers.push(chooseUnselected());
+  while (centers.length < k) {
+    if (method === 'random') {
+      centers.push(chooseUnselected());
+      continue;
+    }
+    const weights = points.map(point => Math.min(...centers.map(center => squaredDistance(point, center))));
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    if (total <= 1e-12) {
+      centers.push(chooseUnselected());
+      continue;
+    }
+    let target = random() * total, selected = -1;
+    for (let index = 0; index < weights.length; index++) {
+      target -= weights[index];
+      if (target <= 0 && !chosen.has(index)) { selected = index; break; }
+    }
+    if (selected < 0) selected = points.findIndex((_, index) => !chosen.has(index));
+    chosen.add(selected);
+    centers.push(points[selected].slice());
+  }
+  return centers;
+}
+function assignPoints(points, centers) {
+  return points.map(point => nearestCenter(point, centers));
+}
+function updateCenters(points, labels, centers) {
+  const sums = centers.map(() => [0, 0]);
+  const counts = centers.map(() => 0);
+  points.forEach((point, index) => {
+    const label = labels[index];
+    sums[label][0] += point[0];
+    sums[label][1] += point[1];
+    counts[label]++;
+  });
+  return centers.map((center, index) => counts[index]
+    ? [sums[index][0] / counts[index], sums[index][1] / counts[index]]
+    : center.slice());
+}
+function calculateInertia(points, labels, centers) {
+  return points.reduce((sum, point, index) => sum + squaredDistance(point, centers[labels[index]]), 0);
+}
+function sameLabels(a, b) {
+  return a.length === b.length && a.every((label, index) => label === b[index]);
+}
+function fitKmeans(points, k, seed, maxIterations = 60) {
+  const random = randomGenerator(seed);
+  let centers = initializeCenters(points, k, 'kmeans++', random);
+  let labels = assignPoints(points, centers);
+  for (let iteration = 0; iteration < maxIterations; iteration++) {
+    const nextCenters = updateCenters(points, labels, centers);
+    const nextLabels = assignPoints(points, nextCenters);
+    const converged = sameLabels(labels, nextLabels);
+    centers = nextCenters;
+    labels = nextLabels;
+    if (converged) break;
+  }
+  return { centers, labels, inertia: calculateInertia(points, labels, centers) };
+}
+
+const state = {
+  dataset: 'customers',
+  points: [],
+  k: 3,
+  initialization: 'kmeans++',
+  centers: [],
+  labels: [],
+  iteration: 0,
+  inertia: 0,
+  lastShift: 0,
+  converged: false,
+  runId: 0,
+  hoverPoint: -1,
+  elbowScores: [],
+  elbowHitAreas: [],
+  timer: null,
+};
+const scatter = document.getElementById('scatter');
+const scatterContext = scatter.getContext('2d');
+const elbow = document.getElementById('elbow');
+const elbowContext = elbow.getContext('2d');
+const tooltip = document.getElementById('tooltip');
+
+function loadDataset() {
+  const definition = DATASETS[state.dataset];
+  state.points = definition.make();
+  document.getElementById('datasetNote').textContent = definition.note;
+}
+function startRun() {
+  stopRun();
+  state.runId++;
+  state.centers = initializeCenters(
+    state.points,
+    state.k,
+    state.initialization,
+    randomGenerator(2027 + state.runId * 7919 + state.k * 97),
+  );
+  state.labels = assignPoints(state.points, state.centers);
+  state.iteration = 0;
+  state.inertia = calculateInertia(state.points, state.labels, state.centers);
+  state.lastShift = 0;
+  state.converged = false;
+  document.getElementById('stepBox').textContent =
+    `Started with ${state.k} centers using ${state.initialization === 'kmeans++' ? 'K-Means++' : 'random point'} initialization. Press Step once to assign points and move centers.`;
+  draw();
+  updateStats();
+}
+function stopRun() {
+  if (state.timer !== null) {
+    clearInterval(state.timer);
+    state.timer = null;
+  }
+  document.getElementById('runButton').textContent = '▶ Run';
+}
+function stepOnce() {
+  if (state.converged) return false;
+  const oldLabels = state.labels.slice();
+  const assignedLabels = assignPoints(state.points, state.centers);
+  const nextCenters = updateCenters(state.points, assignedLabels, state.centers);
+  state.lastShift = Math.max(...state.centers.map((center, index) => Math.sqrt(squaredDistance(center, nextCenters[index]))));
+  state.labels = assignPoints(state.points, nextCenters);
+  state.centers = nextCenters;
+  state.iteration++;
+  state.inertia = calculateInertia(state.points, state.labels, state.centers);
+  state.converged = sameLabels(oldLabels, state.labels) || state.iteration >= 60;
+  const assigned = state.labels.reduce((counts, label) => {
+    counts[label] = (counts[label] || 0) + 1;
+    return counts;
+  }, []);
+  document.getElementById('stepBox').textContent = state.converged
+    ? `After ${state.iteration} iteration(s), assignments stopped changing. The centers have settled for this starting point. Try New starting centers to compare another run.`
+    : `Iteration ${state.iteration}: points joined their nearest centers, then each center moved to the average of its assigned points. Group sizes: ${assigned.map((count, index) => `C${index + 1}: ${count || 0}`).join(' · ')}.`;
+  draw();
+  updateStats();
+  if (state.converged) stopRun();
+  return !state.converged;
+}
+function runAuto() {
+  if (state.timer !== null) { stopRun(); return; }
+  if (state.converged) startRun();
+  document.getElementById('runButton').textContent = 'Ⅱ Pause';
+  state.timer = setInterval(() => {
+    if (!stepOnce()) stopRun();
+  }, 550);
+}
+function updateStats() {
+  document.getElementById('iterationStat').textContent = state.iteration;
+  document.getElementById('inertiaStat').textContent = state.inertia.toFixed(1);
+  document.getElementById('shiftStat').textContent = state.iteration ? state.lastShift.toFixed(2) : '—';
+  document.getElementById('convergenceStat').textContent = state.converged ? 'Settled' : 'Not yet';
+}
+function drawLegend() {
+  document.getElementById('clusterLegend').innerHTML = state.centers.map((_, index) =>
+    `<span><i class="dot cluster-dot" style="background:${PALETTE[index % PALETTE.length]}"></i>Cluster ${index + 1}</span>`
+  ).join('') + '<span><i class="dot" style="background:var(--centroid)"></i>Center (mean)</span>';
+}
+function drawScatter() {
+  const width = scatter.width = Math.round(scatter.clientWidth * devicePixelRatio);
+  const height = scatter.height = Math.round(scatter.clientHeight * devicePixelRatio);
+  scatterContext.clearRect(0, 0, width, height);
+  if (!width || !height || !state.points.length) return;
+  const pad = 48 * devicePixelRatio;
+  const xs = state.points.map(point => point[0]);
+  const ys = state.points.map(point => point[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const spanX = maxX - minX || 1, spanY = maxY - minY || 1;
+  const scale = Math.min((width - 2 * pad) / spanX, (height - 2 * pad) / spanY);
+  const plotWidth = spanX * scale, plotHeight = spanY * scale;
+  const left = (width - plotWidth) / 2, top = (height - plotHeight) / 2;
+  const xFor = value => left + (value - minX) * scale;
+  const yFor = value => height - top - (value - minY) * scale;
+  const definition = DATASETS[state.dataset];
+  scatterContext.font = `${10 * devicePixelRatio}px system-ui`;
+  scatterContext.textAlign = 'right';
+  scatterContext.textBaseline = 'middle';
+  scatterContext.fillStyle = '#64748b';
+  scatterContext.strokeStyle = 'rgba(148,163,184,.22)';
+  for (let tick = 0; tick <= 5; tick++) {
+    const y = top + plotHeight * tick / 5;
+    scatterContext.beginPath();
+    scatterContext.moveTo(left, y);
+    scatterContext.lineTo(left + plotWidth, y);
+    scatterContext.stroke();
+    scatterContext.fillText((maxY - spanY * tick / 5).toFixed(0), left - 7 * devicePixelRatio, y);
+    const x = left + plotWidth * tick / 5;
+    scatterContext.beginPath();
+    scatterContext.moveTo(x, top);
+    scatterContext.lineTo(x, top + plotHeight);
+    scatterContext.stroke();
+    scatterContext.textAlign = 'center';
+    scatterContext.textBaseline = 'top';
+    scatterContext.fillText((minX + spanX * tick / 5).toFixed(0), x, top + plotHeight + 6 * devicePixelRatio);
+    scatterContext.textAlign = 'right';
+    scatterContext.textBaseline = 'middle';
+  }
+  scatterContext.fillStyle = '#475569';
+  scatterContext.textAlign = 'center';
+  scatterContext.textBaseline = 'bottom';
+  scatterContext.fillText(definition.xLabel, left + plotWidth / 2, height - 2 * devicePixelRatio);
+  scatterContext.save();
+  scatterContext.translate(13 * devicePixelRatio, top + plotHeight / 2);
+  scatterContext.rotate(-Math.PI / 2);
+  scatterContext.textBaseline = 'top';
+  scatterContext.fillText(definition.yLabel, 0, 0);
+  scatterContext.restore();
+
+  state.points.forEach((point, index) => {
+    const x = xFor(point[0]), y = yFor(point[1]);
+    const color = PALETTE[state.labels[index] % PALETTE.length];
+    if (index === state.hoverPoint) {
+      scatterContext.beginPath();
+      scatterContext.arc(x, y, 10 * devicePixelRatio, 0, Math.PI * 2);
+      scatterContext.strokeStyle = '#0f172a';
+      scatterContext.lineWidth = 2 * devicePixelRatio;
+      scatterContext.stroke();
+    }
+    scatterContext.beginPath();
+    scatterContext.arc(x, y, 5 * devicePixelRatio, 0, Math.PI * 2);
+    scatterContext.fillStyle = color;
+    scatterContext.fill();
+    scatterContext.strokeStyle = '#fff';
+    scatterContext.lineWidth = 1.4 * devicePixelRatio;
+    scatterContext.stroke();
+  });
+  state.centers.forEach((center, index) => {
+    const x = xFor(center[0]), y = yFor(center[1]), size = 9 * devicePixelRatio;
+    scatterContext.beginPath();
+    scatterContext.moveTo(x, y - size);
+    scatterContext.lineTo(x + size, y);
+    scatterContext.lineTo(x, y + size);
+    scatterContext.lineTo(x - size, y);
+    scatterContext.closePath();
+    scatterContext.fillStyle = '#fff';
+    scatterContext.fill();
+    scatterContext.strokeStyle = '#dc2626';
+    scatterContext.lineWidth = 3 * devicePixelRatio;
+    scatterContext.stroke();
+    scatterContext.fillStyle = '#172033';
+    scatterContext.font = `bold ${9 * devicePixelRatio}px system-ui`;
+    scatterContext.textAlign = 'center';
+    scatterContext.textBaseline = 'middle';
+    scatterContext.fillText(String(index + 1), x, y);
+  });
+  state.scatterTransform = { xFor, yFor };
+  drawLegend();
+}
+function calculateElbowScores() {
+  state.elbowScores = [];
+  for (let k = 1; k <= 8; k++) {
+    let best = Infinity;
+    for (let restart = 0; restart < 4; restart++) {
+      best = Math.min(best, fitKmeans(state.points, k, 8300 + k * 113 + restart * 997).inertia);
+    }
+    state.elbowScores.push({ k, inertia: best });
+  }
+}
+function drawElbow() {
+  const width = elbow.width = Math.round(elbow.clientWidth * devicePixelRatio);
+  const height = elbow.height = Math.round(elbow.clientHeight * devicePixelRatio);
+  elbowContext.clearRect(0, 0, width, height);
+  state.elbowHitAreas = [];
+  if (!width || !height || !state.elbowScores.length) return;
+  const padL = 58 * devicePixelRatio, padR = 24 * devicePixelRatio;
+  const padT = 28 * devicePixelRatio, padB = 48 * devicePixelRatio;
+  const maxScore = Math.max(...state.elbowScores.map(item => item.inertia)) * 1.08;
+  const plotW = width - padL - padR, plotH = height - padT - padB;
+  const xFor = k => padL + ((k - 1) / 7) * plotW;
+  const yFor = value => height - padB - (value / maxScore) * plotH;
+  elbowContext.font = `${11 * devicePixelRatio}px system-ui`;
+  elbowContext.strokeStyle = 'rgba(148,163,184,.24)';
+  elbowContext.fillStyle = '#64748b';
+  elbowContext.textAlign = 'right';
+  elbowContext.textBaseline = 'middle';
+  for (let tick = 0; tick <= 4; tick++) {
+    const value = maxScore * tick / 4, y = yFor(value);
+    elbowContext.beginPath();
+    elbowContext.moveTo(padL, y);
+    elbowContext.lineTo(width - padR, y);
+    elbowContext.stroke();
+    elbowContext.fillText(value.toFixed(0), padL - 8 * devicePixelRatio, y);
+  }
+  elbowContext.strokeStyle = '#2563eb';
+  elbowContext.lineWidth = 3 * devicePixelRatio;
+  elbowContext.beginPath();
+  state.elbowScores.forEach((item, index) => {
+    const x = xFor(item.k), y = yFor(item.inertia);
+    if (index === 0) elbowContext.moveTo(x, y);
+    else elbowContext.lineTo(x, y);
+  });
+  elbowContext.stroke();
+  state.elbowScores.forEach(item => {
+    const x = xFor(item.k), y = yFor(item.inertia);
+    const selected = item.k === state.k;
+    elbowContext.beginPath();
+    elbowContext.arc(x, y, (selected ? 7 : 5) * devicePixelRatio, 0, Math.PI * 2);
+    elbowContext.fillStyle = selected ? '#b45309' : '#2563eb';
+    elbowContext.fill();
+    elbowContext.strokeStyle = '#fff';
+    elbowContext.lineWidth = 2 * devicePixelRatio;
+    elbowContext.stroke();
+    elbowContext.fillStyle = '#475569';
+    elbowContext.textAlign = 'center';
+    elbowContext.textBaseline = 'top';
+    elbowContext.fillText(String(item.k), x, height - padB + 8 * devicePixelRatio);
+    state.elbowHitAreas.push({ x, y, k: item.k, inertia: item.inertia });
+  });
+  elbowContext.fillStyle = '#475569';
+  elbowContext.textAlign = 'center';
+  elbowContext.textBaseline = 'bottom';
+  elbowContext.fillText('Number of clusters (K)', padL + plotW / 2, height - 2 * devicePixelRatio);
+  elbowContext.save();
+  elbowContext.translate(15 * devicePixelRatio, padT + plotH / 2);
+  elbowContext.rotate(-Math.PI / 2);
+  elbowContext.textBaseline = 'top';
+  elbowContext.fillText('Within-cluster squared distance (inertia)', 0, 0);
+  elbowContext.restore();
+  const selectedScore = state.elbowScores.find(item => item.k === state.k);
+  document.getElementById('elbowSummary').textContent =
+    `For this ${DATASETS[state.dataset].xLabel.toLowerCase()} / ${DATASETS[state.dataset].yLabel.toLowerCase()} example, K=${state.k} has inertia ${selectedScore.inertia.toFixed(1)}. Click another point to compare that K in the lab.`;
+}
+function draw() {
+  drawScatter();
+  drawElbow();
+}
+function setActiveTab(tabId) {
+  document.querySelectorAll('[role="tab"]').forEach(tab => {
+    const active = tab.id === tabId;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+  document.querySelectorAll('[role="tabpanel"]').forEach(panel => {
+    panel.hidden = panel.id !== document.getElementById(tabId).getAttribute('aria-controls');
+  });
+  requestAnimationFrame(draw);
+}
+function changeK(k, openLab = false) {
+  state.k = Math.max(1, Math.min(8, k));
+  document.getElementById('kSlider').value = state.k;
+  document.getElementById('kValue').textContent = state.k;
+  startRun();
+  if (openLab) setActiveTab('tab-lab');
+  else drawElbow();
+}
+
+document.querySelectorAll('[role="tab"]').forEach(tab => {
+  tab.addEventListener('click', () => setActiveTab(tab.id));
+  tab.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const index = tabs.indexOf(tab);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+      : (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+    tabs[next].focus();
+    setActiveTab(tabs[next].id);
+  });
+});
+document.querySelectorAll('[data-open-tab]').forEach(button => {
+  button.addEventListener('click', () => setActiveTab(button.dataset.openTab));
+});
+document.getElementById('dataset').addEventListener('change', event => {
+  state.dataset = event.target.value;
+  loadDataset();
+  startRun();
+  calculateElbowScores();
+  draw();
+});
+document.getElementById('kSlider').addEventListener('input', event => {
+  document.getElementById('kValue').textContent = event.target.value;
+});
+document.getElementById('kSlider').addEventListener('change', event => changeK(Number(event.target.value)));
+document.getElementById('initialization').addEventListener('change', event => {
+  state.initialization = event.target.value;
+  startRun();
+});
+document.getElementById('resetButton').addEventListener('click', startRun);
+document.getElementById('stepButton').addEventListener('click', () => {
+  stopRun();
+  stepOnce();
+});
+document.getElementById('runButton').addEventListener('click', runAuto);
+scatter.addEventListener('mousemove', event => {
+  const rect = scatter.getBoundingClientRect();
+  const x = (event.clientX - rect.left) * devicePixelRatio;
+  const y = (event.clientY - rect.top) * devicePixelRatio;
+  let found = -1, distance = 12 * devicePixelRatio;
+  state.points.forEach((point, index) => {
+    const transform = state.scatterTransform;
+    if (!transform) return;
+    const current = Math.hypot(transform.xFor(point[0]) - x, transform.yFor(point[1]) - y);
+    if (current < distance) { found = index; distance = current; }
+  });
+  if (found !== state.hoverPoint) {
+    state.hoverPoint = found;
+    drawScatter();
+  }
+  if (found >= 0) {
+    const definition = DATASETS[state.dataset];
+    tooltip.style.display = 'block';
+    tooltip.style.left = `${event.clientX + 12}px`;
+    tooltip.style.top = `${event.clientY + 12}px`;
+    tooltip.textContent = `Point ${found + 1} · ${definition.xLabel}: ${state.points[found][0].toFixed(1)} · ${definition.yLabel}: ${state.points[found][1].toFixed(1)} · Cluster ${state.labels[found] + 1}`;
+  } else tooltip.style.display = 'none';
+});
+scatter.addEventListener('mouseleave', () => {
+  state.hoverPoint = -1;
+  tooltip.style.display = 'none';
+  drawScatter();
+});
+elbow.addEventListener('mousemove', event => {
+  const rect = elbow.getBoundingClientRect();
+  const x = (event.clientX - rect.left) * devicePixelRatio;
+  const y = (event.clientY - rect.top) * devicePixelRatio;
+  const hit = state.elbowHitAreas.find(area => Math.hypot(area.x - x, area.y - y) < 18 * devicePixelRatio);
+  if (!hit) { tooltip.style.display = 'none'; return; }
+  tooltip.style.display = 'block';
+  tooltip.style.left = `${event.clientX + 12}px`;
+  tooltip.style.top = `${event.clientY + 12}px`;
+  tooltip.textContent = `K = ${hit.k} · Inertia = ${hit.inertia.toFixed(1)} · click to try this K`;
+});
+elbow.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+elbow.addEventListener('click', event => {
+  const rect = elbow.getBoundingClientRect();
+  const x = (event.clientX - rect.left) * devicePixelRatio;
+  const y = (event.clientY - rect.top) * devicePixelRatio;
+  const hit = state.elbowHitAreas.find(area => Math.hypot(area.x - x, area.y - y) < 20 * devicePixelRatio);
+  if (hit) changeK(hit.k, true);
+});
+window.addEventListener('resize', () => requestAnimationFrame(draw));
+
+loadDataset();
+startRun();
+calculateElbowScores();
+draw();
+</script>
+</body>
+</html>

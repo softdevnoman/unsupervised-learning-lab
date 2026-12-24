@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Unsupervised Learning Lab</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f8fafc;
+    --panel: #fff;
+    --panel2: #f1f5f9;
+    --text: #172033;
+    --muted: #5b677a;
+    --accent: #2563eb;
+    --accent2: #7c3aed;
+    --good: #047857;
+    --warn: #b45309;
+    --noise: #64748b;
+    --border: #dbe3ee;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 "Segoe UI", system-ui, sans-serif; }
+  header { max-width: 1500px; margin: auto; padding: 28px 32px 18px; border-bottom: 1px solid var(--border); }
+  header h1 { margin: 4px 0; font-size: clamp(26px, 4vw, 38px); }
+  header p { margin: 0; color: var(--muted); }
+  .eyebrow { color: var(--good); font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+  main { max-width: 1500px; margin: auto; }
+  .tabs { display: flex; gap: 8px; padding: 0 32px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  button, select {
+    border: 1px solid var(--border); border-radius: 8px; background: var(--panel2); color: var(--text); font: inherit;
+  }
+  button { padding: 9px 14px; cursor: pointer; }
+  button:hover { background: #e8efff; border-color: var(--accent); }
+  button.primary { color: #fff; background: var(--accent); border-color: var(--accent); font-weight: 650; }
+  button.primary:hover { background: #1d4ed8; }
+  button[role=tab] { border-radius: 8px 8px 0 0; border-bottom: 0; white-space: nowrap; }
+  button[role=tab][aria-selected=true] { color: var(--accent); background: var(--panel); box-shadow: inset 0 2px var(--accent); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #2563eb45; outline-offset: 2px; }
+  select { padding: 8px 10px; }
+  label { color: var(--muted); font-size: 14px; }
+  input[type=file] { max-width: 100%; color: var(--muted); }
+  section[role=tabpanel][hidden] { display: none; }
+  .intro { padding: 26px 32px 36px; }
+  .intro h2 { max-width: 820px; margin: 8px 0 12px; font-size: clamp(26px, 4vw, 42px); line-height: 1.15; }
+  .lede { max-width: 850px; color: var(--muted); font-size: 17px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 16px; padding: 20px 32px 32px; }
+  @media(max-width:1100px) { .layout { grid-template-columns: 1fr; } }
+  .card { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); box-shadow: 0 8px 24px #0f172a0b; }
+  .card h2 { margin: 0 0 12px; color: var(--accent); font-size: 15px; letter-spacing: .06em; text-transform: uppercase; }
+  .card h3 { margin: 0 0 7px; color: var(--accent); font-size: 14px; }
+  .card p { color: var(--muted); }
+  .lesson-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 22px 0; }
+  .lesson-grid .card h2 { font-size: 16px; letter-spacing: 0; text-transform: none; }
+  .lesson-grid .card p { margin: 0; font-size: 14px; }
+  .callout { max-width: 940px; padding: 14px 16px; border: 1px solid #a7f3d0; border-radius: 10px; background: #ecfdf5; }
+  .flow { display: grid; grid-template-columns: repeat(5, minmax(110px, 1fr)); gap: 8px; margin: 18px 0; }
+  .flow-step { padding: 11px; border-radius: 9px; background: var(--panel2); color: var(--muted); font-size: 12px; }
+  .flow-step b { display: block; color: var(--text); font-size: 13px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; }
+  .status-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 9px; margin: 12px 0; }
+  .status { padding: 10px; border-radius: 8px; background: var(--panel2); }
+  .status b { display: block; color: var(--accent); font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }
+  .status span { font: 16px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  canvas { display: block; width: 100%; }
+  #clusterPlot { height: 440px; }
+  #pcaPlot { height: 210px; }
+  #kmeansElbow { height: 220px; }
+  #dendrogram { height: 260px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; color: var(--muted); font-size: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .step-box { margin-top: 10px; padding: 11px 13px; border-left: 3px solid var(--accent); border-radius: 6px; background: var(--panel2); font-size: 13px; }
+  .note { color: var(--muted); font-size: 12px; }
+  .model-steps { padding-left: 22px; color: var(--muted); }
+  .model-steps li { padding: 3px 0; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { margin: 8px 0 0; padding: 12px; overflow-x: auto; border-radius: 8px; background: #0f172a; color: #e2e8f0; font-size: 12px; }
+  .tasks { display: grid; gap: 10px; padding: 0; list-style: none; }
+  .task { padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel); }
+  .task label { display: flex; gap: 10px; align-items: flex-start; color: var(--text); font-size: 14px; }
+  .task input { margin-top: 4px; accent-color: var(--good); }
+  .task p { margin: 6px 0 0 27px; color: var(--muted); font-size: 13px; }
+  .tooltip { position: fixed; z-index: 20; display: none; max-width: 310px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 7px; background: #fff; color: var(--text); box-shadow: 0 8px 24px #0f172a29; font-size: 12px; pointer-events: none; }
+  .error { color: #b91c1c; }
+  @media(max-width:750px) {
+    header { padding: 20px 16px 14px; }
+    .tabs { padding: 0 16px; }
+    .intro { padding: 20px 16px; }
+    .layout { padding: 16px; }
+    .lesson-grid { grid-template-columns: 1fr; }
+    .flow { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .status-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    #clusterPlot { height: 360px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">A guided, hands-on project</div>
+  <h1>Unsupervised Learning Lab</h1>
+  <p>Prepare one dataset, train four clustering models, and learn what their results can—and cannot—tell you.</p>
+</header>
+
+<main>
+  <nav class="tabs" role="tablist" aria-label="Project sections">
+    <button id="tab-overview" role="tab" aria-selected="true" aria-controls="panel-overview" tabindex="0">Project overview</button>
+    <button id="tab-models" role="tab" aria-selected="false" aria-controls="panel-models" tabindex="-1">Explore trained models</button>
+    <button id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1">Your learning tasks</button>
+  </nav>
+
+  <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" class="intro">
+    <div class="eyebrow">Start with the data, not the algorithm</div>
+    <h2>Can these customer records reveal useful groups?</h2>
+    <p class="lede">This project uses a small synthetic retail-customer dataset. Each row describes behavior with numeric measurements. We standardize the features, fit four unsupervised clustering models, and use PCA to place the high-dimensional results on a two-dimensional map.</p>
+    <div class="callout"><b>Important distinction:</b> K-Means, DBSCAN, HDBSCAN, and agglomerative clustering are the four clustering models. PCA is a separate dimensionality-reduction step used to visualize the five-feature data; it does not assign clusters.</div>
+    <div class="flow" aria-label="Model-building workflow">
+      <div class="flow-step"><b>1 · Inspect</b>Rows, columns, units, missing values</div>
+      <div class="flow-step"><b>2 · Select</b>Numeric features only; exclude IDs</div>
+      <div class="flow-step"><b>3 · Scale</b>Put feature ranges on comparable footing</div>
+      <div class="flow-step"><b>4 · Fit</b>Train four models without target labels</div>
+      <div class="flow-step"><b>5 · Interpret</b>Compare clusters, noise, and metrics</div>
+    </div>
+    <div class="lesson-grid">
+      <article class="card"><h2>What is in the file?</h2><p>48 simulated customers with visit frequency, spending score, basket size, promotion response, and recency. The reference profile is only for a later teaching check.</p></article>
+      <article class="card"><h2>What does training mean here?</h2><p>The algorithms search for structure from the feature values alone. There is no correct answer supplied during fitting; each model makes different assumptions about what a group is.</p></article>
+      <article class="card"><h2>What is the goal?</h2><p>Learn a reproducible workflow and compare the models—not to claim that the simulated groups prove real customer behavior.</p></article>
+    </div>
+    <div class="controls">
+      <button class="primary" data-open-tab="tab-models">Explore model results →</button>
+      <button data-open-tab="tab-tasks">Go to the learning tasks</button>
+    </div>
+    <article class="card" style="max-width:940px;margin-top:18px">
+      <h2>Run this project locally</h2>
+      <p class="note">Fit the Python models first, then serve this folder so the browser can read the generated results file.</p>
+      <pre>python -m pip install -r requirements.txt
+python src/train_models.py
+python -m http.server 8000</pre>
+      <p class="note">Then open <code>http://localhost:8000</code>. See README.md for virtual-environment setup and options.</p>
+    </article>
+  </section>
+
+  <section id="panel-models" role="tabpanel" aria-labelledby="tab-models" hidden>
+    <div class="layout">
+      <div>
+        <article class="card" style="margin-bottom:16px">
+          <div class="controls" style="justify-content:space-between">
+            <h2 style="margin:0">Shared PCA view · color by model output</h2>
+            <label for="modelSelect">Clustering model:
+              <select id="modelSelect" disabled>
+                <option value="kmeans">K-Means</option>
+                <option value="dbscan">DBSCAN</option>
+                <option value="hdbscan">HDBSCAN</option>
+                <option value="hierarchical">Agglomerative / hierarchical</option>
+              </select>
+            </label>
+          </div>
+          <div class="status-grid">
+            <div class="status"><b>Clusters</b><span id="clusterMetric">—</span></div>
+            <div class="status"><b>Noise points</b><span id="noiseMetric">—</span></div>
+            <div class="status"><b>Silhouette</b><span id="silhouetteMetric">—</span></div>
+            <div class="status"><b>Reference ARI</b><span id="ariMetric">—</span></div>
+          </div>
+          <p class="note">Reference ARI compares the fitted labels with the synthetic example profiles only after training; higher means more agreement. The reference column is never a model feature. Hover a point to inspect both.</p>
+          <canvas id="clusterPlot" aria-label="PCA scatter plot colored by the selected model's clustering labels"></canvas>
+          <div class="legend">
+            <span><i class="dot" style="background:#2563eb"></i>Cluster labels (color changes by group)</span>
+            <span><i class="dot" style="background:#64748b"></i>Noise / unassigned</span>
+          </div>
+          <p class="note" id="plotNote">Loading trained results…</p>
+          <div class="controls">
+            <label for="resultsFile">Load a generated results JSON:
+              <input id="resultsFile" type="file" accept=".json,application/json">
+            </label>
+          </div>
+          <p class="note" id="loadStatus" aria-live="polite">Loading outputs/model_results.json…</p>
+          <div id="dendrogramPanel" hidden>
+            <h3>Agglomerative merge tree</h3>
+            <canvas id="dendrogram" aria-label="Dendrogram showing the order and distances of agglomerative cluster merges"></canvas>
+            <p class="note">Each bottom leaf is one row. Branches join at the distance where their groups merged; cutting the tree at a different height can produce another cluster count.</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>What did this model assume?</h2>
+          <p id="modelDescription" class="note">Choose a model after the results load.</p>
+          <ol id="modelSteps" class="model-steps"></ol>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Cluster</th><th>Rows</th></tr></thead>
+              <tbody id="clusterSizes"></tbody>
+            </table>
+          </div>
+          <div class="step-box" id="parameterText">Model parameters will appear here.</div>
+        </article>
+      </div>
+
+      <aside>
+        <article class="card" style="margin-bottom:16px">
+          <h2>Data and preprocessing</h2>
+          <div class="status-grid" style="grid-template-columns:1fr 1fr">
+            <div class="status"><b>Rows</b><span id="rowCount">—</span></div>
+            <div class="status"><b>Numeric features</b><span id="featureCount">—</span></div>
+          </div>
+          <p id="dataDescription" class="note">Training output will provide the dataset summary.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Feature</th><th>Raw range</th><th>Mean</th><th>Scale</th></tr></thead>
+              <tbody id="featureTable"></tbody>
+            </table>
+          </div>
+          <div class="concept-box">
+            <h3>Why standardize?</h3>
+            These features use different units. StandardScaler subtracts each feature's mean and divides by its standard deviation before distance-based clustering.
+          </div>
+          <div class="concept-box">
+            <h3>What does PCA show?</h3>
+            Each plotted coordinate is a weighted combination of the five standardized features. The first two components preserve the largest available variance; they are a view, not the training labels.
+          </div>
+        </article>
+        <article class="card" style="margin-bottom:16px">
+          <h2>Variance in the 2D view</h2>
+          <canvas id="pcaPlot" aria-label="Bar chart showing the variance explained by PCA components one and two"></canvas>
+          <p class="note" id="pcaSummary">PCA results will appear here.</p>
+        </article>
+        <article class="card" style="margin-bottom:16px">
+          <h2>K-Means · elbow diagnostic</h2>
+          <canvas id="kmeansElbow" aria-label="K-Means inertia across cluster counts, with the trained K highlighted"></canvas>
+          <p class="note">The line shows K-Means inertia for several K values. Look for diminishing returns; this is a guide, not an automatic choice.</p>
+        </article>
+        <article class="card">
+          <h2>Compare all four models</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Model</th><th>Groups</th><th>Noise</th><th>Silhouette</th></tr></thead>
+              <tbody id="comparisonTable"></tbody>
+            </table>
+          </div>
+          <p class="note">Silhouette compares within-cluster cohesion with nearest-cluster separation. Compare it only as one clue; different model assumptions and noise handling matter.</p>
+        </article>
+      </aside>
+    </div>
+  </section>
+
+  <section id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
+    <div class="layout">
+      <article class="card">
+        <h2>Your model-building tasks</h2>
+        <p>Try each task in order. Check it when you can explain the result in your own words. Your progress is kept on this page until you close it.</p>
+        <div class="status" style="max-width:240px"><b>Tasks completed</b><span id="taskProgress">0 / 6</span></div>
+        <ol class="tasks">
+          <li class="task"><label><input type="checkbox" class="task-check"><span><b>Audit the dataset.</b> Identify which columns are IDs, numeric features, and reference labels.</span></label><p>Why must an identifier like customer_id not be treated as a distance feature?</p></li>
+          <li class="task"><label><input type="checkbox" class="task-check"><span><b>Explain scaling.</b> Compare the raw feature ranges with the standardized feature space used for training.</span></label><p>What could go wrong if basket dollars dominate a feature measured as a percentage?</p></li>
+          <li class="task"><label><input type="checkbox" class="task-check"><span><b>Compare the four assumptions.</b> Select each model and write down what it calls a cluster.</span></label><p>Which model assigns every point? Which can mark noise? Which builds a merge hierarchy?</p></li>
+          <li class="task"><label><input type="checkbox" class="task-check"><span><b>Change one parameter.</b> Rerun the Python script with a different K, DBSCAN eps, HDBSCAN min_cluster_size, or linkage.</span></label><p>Change one setting at a time, reload the dashboard, and describe which points or metrics changed.</p></li>
+          <li class="task"><label><input type="checkbox" class="task-check"><span><b>Interpret PCA.</b> Read the component chart and two-component variance total.</span></label><p>Does a clear 2D picture guarantee the clusters are correct in the original five-dimensional space?</p></li>
+          <li class="task"><label><input type="checkbox" class="task-check"><span><b>Use labels only for evaluation.</b> Compare reference ARI with the cluster plot, without feeding reference_profile into the fit.</span></label><p>Why would using the reference labels during training make this a supervised task instead?</p></li>
+        </ol>
+        <div class="controls">
+          <button id="resetTasks">Reset task checkboxes</button>
+          <button class="primary" data-open-tab="tab-models">Return to model comparison →</button>
+        </div>
+      </article>
+      <aside>
+        <article class="card">
+          <h2>Mini project extension</h2>
+          <div class="concept-box"><h3>Make the data yours</h3>Replace the CSV with a dataset you understand. Pick numeric features with a reason, keep IDs and labels out of the fit, and rerun the same pipeline.</div>
+          <div class="concept-box"><h3>Write a short report</h3>Include the question, selected features, scaling choice, model settings, a plot, and one limitation. Explain why you prefer one model for the task without calling its clusters “truth”.</div>
+          <div class="concept-box"><h3>Test a difficult shape</h3>Try a dataset with curved groups or outliers. Compare how density methods and centroid-based K-Means behave, then explain the difference.</div>
+        </article>
+      </aside>
+    </div>
+  </section>
+</main>
+<div id="tooltip" class="tooltip"></div>
+<script>
+const MODEL_NAMES = {
+  kmeans: 'K-Means',
+  dbscan: 'DBSCAN',
+  hdbscan: 'HDBSCAN',
+  hierarchical: 'Agglomerative (hierarchical)',
+};
+const MODEL_DESCRIPTIONS = {
+  kmeans: {
+    summary: 'K-Means partitions the feature space around K mean centers. Every row belongs to its nearest center; it does not identify noise.',
+    steps: ['Choose K starting centers (K-Means++ in this run).', 'Assign each scaled row to its nearest center.', 'Move each center to the mean of its assigned rows.', 'Repeat assignments and updates until labels stop changing.'],
+  },
+  dbscan: {
+    summary: 'DBSCAN groups points connected through dense neighborhoods. It can label isolated rows as noise and does not ask for a cluster count.',
+    steps: ['Count neighbors within eps for every row.', 'Mark a point core when it has at least min_samples neighbors (including itself).', 'Expand clusters through density-connected core points; attach reachable border points.', 'Label points not reached by any cluster as noise (-1).'],
+  },
+  hdbscan: {
+    summary: 'HDBSCAN builds a hierarchy across density levels and selects persistent groups. Its result can contain noise and may differ from DBSCAN.',
+    steps: ['Estimate local core distances from min_samples.', 'Build a minimum spanning tree using mutual-reachability distances.', 'Condense the hierarchy using min_cluster_size.', 'Select stable groups and assign low-confidence points as noise where appropriate.'],
+  },
+  hierarchical: {
+    summary: 'Agglomerative clustering starts with one cluster per row, repeatedly merges groups, and cuts the resulting tree to make the requested K.',
+    steps: ['Start with each row as a separate leaf.', 'Find the closest pair of active clusters under the selected linkage.', 'Merge that pair and record its distance in the dendrogram.', 'Stop at K groups; changing K corresponds to cutting the tree at another height.'],
+  },
+};
+const CLUSTER_COLORS = ['#2563eb','#7c3aed','#0891b2','#059669','#d97706','#c026d3','#0d9488','#e11d48','#4f46e5','#0284c7'];
+const state = { results: null, model: 'kmeans', plotTransform: null, hoverIndex: -1 };
+const tooltip = document.getElementById('tooltip');
+const clusterCanvas = document.getElementById('clusterPlot');
+const clusterContext = clusterCanvas.getContext('2d');
+const pcaCanvas = document.getElementById('pcaPlot');
+const pcaContext = pcaCanvas.getContext('2d');
+const elbowCanvas = document.getElementById('kmeansElbow');
+const elbowContext = elbowCanvas.getContext('2d');
+const dendrogramCanvas = document.getElementById('dendrogram');
+const dendrogramContext = dendrogramCanvas.getContext('2d');
+
+function setStatus(message, isError = false) {
+  const status = document.getElementById('loadStatus');
+  status.textContent = message;
+  status.classList.toggle('error', isError);
+}
+function setActiveTab(tabId) {
+  document.querySelectorAll('[role=tab]').forEach(tab => {
+    const active = tab.id === tabId;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+  document.querySelectorAll('[role=tabpanel]').forEach(panel => {
+    panel.hidden = panel.id !== document.getElementById(tabId).getAttribute('aria-controls');
+  });
+  requestAnimationFrame(render);
+}
+function displayNumber(value, digits = 3) {
+  return value === null || value === undefined || !Number.isFinite(Number(value))
+    ? 'n/a'
+    : Number(value).toFixed(digits);
+}
+function clear(node) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+}
+function tableCell(row, value, tag = 'td') {
+  const cell = document.createElement(tag);
+  cell.textContent = String(value);
+  row.appendChild(cell);
+}
+function renderScaleTable() {
+  const body = document.getElementById('featureTable');
+  clear(body);
+  for (const feature of state.results.preprocessing.features) {
+    const row = document.createElement('tr');
+    tableCell(row, feature.feature);
+    tableCell(row, `${displayNumber(feature.raw_min, 1)}–${displayNumber(feature.raw_max, 1)}`);
+    tableCell(row, displayNumber(feature.mean, 2));
+    tableCell(row, displayNumber(feature.scale, 2));
+    body.appendChild(row);
+  }
+}
+function renderComparisonTable() {
+  const body = document.getElementById('comparisonTable');
+  clear(body);
+  for (const [key, name] of Object.entries(MODEL_NAMES)) {
+    const result = state.results.models[key];
+    const row = document.createElement('tr');
+    tableCell(row, name);
+    tableCell(row, result.cluster_count);
+    tableCell(row, result.noise_count);
+    tableCell(row, displayNumber(result.silhouette));
+    body.appendChild(row);
+  }
+}
+function renderPca() {
+  const ratios = state.results.pca.explained_variance_ratio;
+  const width = pcaCanvas.width = Math.round(pcaCanvas.clientWidth * devicePixelRatio);
+  const height = pcaCanvas.height = Math.round(pcaCanvas.clientHeight * devicePixelRatio);
+  pcaContext.clearRect(0, 0, width, height);
+  if (!width || !height) return;
+  const padL = 42 * devicePixelRatio, padR = 16 * devicePixelRatio;
+  const padT = 18 * devicePixelRatio, padB = 30 * devicePixelRatio;
+  const chartH = height - padT - padB;
+  const maxRatio = Math.max(.01, ...ratios) * 1.15;
+  const barW = (width - padL - padR) / ratios.length * .55;
+  pcaContext.font = `${10 * devicePixelRatio}px system-ui`;
+  pcaContext.textAlign = 'right';
+  pcaContext.textBaseline = 'middle';
+  pcaContext.fillStyle = '#64748b';
+  pcaContext.strokeStyle = 'rgba(148,163,184,.22)';
+  for (let tick = 0; tick <= 4; tick++) {
+    const ratio = maxRatio * tick / 4;
+    const y = height - padB - ratio / maxRatio * chartH;
+    pcaContext.beginPath();
+    pcaContext.moveTo(padL, y);
+    pcaContext.lineTo(width - padR, y);
+    pcaContext.stroke();
+    pcaContext.fillText(`${Math.round(ratio * 100)}%`, padL - 6 * devicePixelRatio, y);
+  }
+  ratios.forEach((ratio, index) => {
+    const centerX = padL + (index + .5) * (width - padL - padR) / ratios.length;
+    const barH = ratio / maxRatio * chartH;
+    pcaContext.fillStyle = index === 0 ? '#2563eb' : '#7c3aed';
+    pcaContext.fillRect(centerX - barW / 2, height - padB - barH, barW, barH);
+    pcaContext.fillStyle = '#475569';
+    pcaContext.textAlign = 'center';
+    pcaContext.textBaseline = 'top';
+    pcaContext.fillText(`PC${index + 1}`, centerX, height - padB + 6 * devicePixelRatio);
+    pcaContext.textBaseline = 'bottom';
+    pcaContext.fillText(`${(ratio * 100).toFixed(1)}%`, centerX, height - padB - barH - 3 * devicePixelRatio);
+  });
+  const retained = ratios.slice(0, 2).reduce((sum, ratio) => sum + ratio, 0);
+  document.getElementById('pcaSummary').textContent =
+    `PC1 + PC2 retain ${(retained * 100).toFixed(1)}% of the standardized feature variance.`;
+}
+function renderKmeansElbow() {
+  const width = elbowCanvas.width = Math.round(elbowCanvas.clientWidth * devicePixelRatio);
+  const height = elbowCanvas.height = Math.round(elbowCanvas.clientHeight * devicePixelRatio);
+  elbowContext.clearRect(0, 0, width, height);
+  if (!width || !height || !state.results) return;
+  const scores = state.results.kmeans_inertia_by_k;
+  const trainedK = state.results.models.kmeans.parameters.n_clusters;
+  if (!scores || scores.length < 2) return;
+  const padL = 44 * devicePixelRatio, padR = 12 * devicePixelRatio;
+  const padT = 14 * devicePixelRatio, padB = 31 * devicePixelRatio;
+  const plotW = width - padL - padR, plotH = height - padT - padB;
+  const maxK = Math.max(...scores.map(score => score.k));
+  const maxInertia = Math.max(1e-12, ...scores.map(score => score.inertia)) * 1.08;
+  const xFor = k => padL + ((k - 1) / Math.max(1, maxK - 1)) * plotW;
+  const yFor = value => height - padB - value / maxInertia * plotH;
+  elbowContext.strokeStyle = 'rgba(148,163,184,.22)';
+  elbowContext.fillStyle = '#64748b';
+  elbowContext.font = `${9 * devicePixelRatio}px system-ui`;
+  elbowContext.textAlign = 'right';
+  elbowContext.textBaseline = 'middle';
+  for (let tick = 0; tick <= 3; tick++) {
+    const value = maxInertia * tick / 3, y = yFor(value);
+    elbowContext.beginPath(); elbowContext.moveTo(padL, y); elbowContext.lineTo(width - padR, y); elbowContext.stroke();
+    elbowContext.fillText(value.toFixed(0), padL - 5 * devicePixelRatio, y);
+  }
+  elbowContext.strokeStyle = '#2563eb';
+  elbowContext.lineWidth = 2.5 * devicePixelRatio;
+  elbowContext.beginPath();
+  scores.forEach((score, index) => {
+    if (index === 0) elbowContext.moveTo(xFor(score.k), yFor(score.inertia));
+    else elbowContext.lineTo(xFor(score.k), yFor(score.inertia));
+  });
+  elbowContext.stroke();
+  scores.forEach(score => {
+    const selected = score.k === trainedK;
+    elbowContext.beginPath();
+    elbowContext.arc(xFor(score.k), yFor(score.inertia), (selected ? 5 : 3.5) * devicePixelRatio, 0, Math.PI * 2);
+    elbowContext.fillStyle = selected ? '#b45309' : '#2563eb';
+    elbowContext.fill();
+    elbowContext.fillStyle = '#64748b';
+    elbowContext.textAlign = 'center';
+    elbowContext.textBaseline = 'top';
+    elbowContext.fillText(String(score.k), xFor(score.k), height - padB + 5 * devicePixelRatio);
+  });
+  elbowContext.fillStyle = '#475569';
+  elbowContext.textAlign = 'center';
+  elbowContext.textBaseline = 'bottom';
+  elbowContext.fillText('K', padL + plotW / 2, height - 1 * devicePixelRatio);
+}
+function drawClusterPlot() {
+  const width = clusterCanvas.width = Math.round(clusterCanvas.clientWidth * devicePixelRatio);
+  const height = clusterCanvas.height = Math.round(clusterCanvas.clientHeight * devicePixelRatio);
+  clusterContext.clearRect(0, 0, width, height);
+  if (!state.results || !width || !height) return;
+  const rows = state.results.rows_data;
+  const minX = Math.min(...rows.map(row => row.pc1)), maxX = Math.max(...rows.map(row => row.pc1));
+  const minY = Math.min(...rows.map(row => row.pc2)), maxY = Math.max(...rows.map(row => row.pc2));
+  const spanX = maxX - minX || 1, spanY = maxY - minY || 1;
+  const pad = 48 * devicePixelRatio;
+  const scale = Math.min((width - 2 * pad) / spanX, (height - 2 * pad) / spanY);
+  const plotW = spanX * scale, plotH = spanY * scale;
+  const left = (width - plotW) / 2, top = (height - plotH) / 2;
+  const xFor = value => left + (value - minX) * scale;
+  const yFor = value => height - top - (value - minY) * scale;
+  clusterContext.strokeStyle = 'rgba(148,163,184,.22)';
+  clusterContext.fillStyle = '#64748b';
+  clusterContext.font = `${10 * devicePixelRatio}px system-ui`;
+  clusterContext.textAlign = 'center';
+  clusterContext.textBaseline = 'top';
+  for (let tick = 0; tick <= 5; tick++) {
+    const x = left + plotW * tick / 5, y = top + plotH * tick / 5;
+    clusterContext.beginPath(); clusterContext.moveTo(x, top); clusterContext.lineTo(x, top + plotH); clusterContext.stroke();
+    clusterContext.beginPath(); clusterContext.moveTo(left, y); clusterContext.lineTo(left + plotW, y); clusterContext.stroke();
+    clusterContext.fillText((minX + spanX * tick / 5).toFixed(1), x, top + plotH + 5 * devicePixelRatio);
+  }
+  clusterContext.textAlign = 'left';
+  clusterContext.fillText('PC1', left, height - 3 * devicePixelRatio);
+  clusterContext.save();
+  clusterContext.translate(14 * devicePixelRatio, top + plotH / 2);
+  clusterContext.rotate(-Math.PI / 2);
+  clusterContext.textAlign = 'center';
+  clusterContext.textBaseline = 'top';
+  clusterContext.fillText('PC2', 0, 0);
+  clusterContext.restore();
+  const labels = state.results.models[state.model].labels;
+  rows.forEach((row, index) => {
+    const label = labels[index];
+    const x = xFor(row.pc1), y = yFor(row.pc2);
+    const color = label < 0 ? '#64748b' : CLUSTER_COLORS[label % CLUSTER_COLORS.length];
+    if (index === state.hoverIndex) {
+      clusterContext.beginPath();
+      clusterContext.arc(x, y, 10 * devicePixelRatio, 0, Math.PI * 2);
+      clusterContext.strokeStyle = '#0f172a';
+      clusterContext.lineWidth = 2 * devicePixelRatio;
+      clusterContext.stroke();
+    }
+    clusterContext.beginPath();
+    clusterContext.arc(x, y, 5 * devicePixelRatio, 0, Math.PI * 2);
+    clusterContext.fillStyle = color;
+    clusterContext.fill();
+    clusterContext.strokeStyle = '#fff';
+    clusterContext.lineWidth = 1.4 * devicePixelRatio;
+    clusterContext.stroke();
+  });
+  if (state.model === 'kmeans') {
+    const centers = state.results.models.kmeans.centers_pca || [];
+    centers.forEach((center, index) => {
+      const x = xFor(center[0]), y = yFor(center[1]), size = 9 * devicePixelRatio;
+      clusterContext.beginPath();
+      clusterContext.moveTo(x, y - size); clusterContext.lineTo(x + size, y);
+      clusterContext.lineTo(x, y + size); clusterContext.lineTo(x - size, y); clusterContext.closePath();
+      clusterContext.fillStyle = '#fff'; clusterContext.fill();
+      clusterContext.strokeStyle = '#dc2626'; clusterContext.lineWidth = 3 * devicePixelRatio; clusterContext.stroke();
+      clusterContext.fillStyle = '#172033'; clusterContext.font = `bold ${9 * devicePixelRatio}px system-ui`;
+      clusterContext.textAlign = 'center'; clusterContext.textBaseline = 'middle';
+      clusterContext.fillText(String(index + 1), x, y);
+    });
+  }
+  state.plotTransform = { xFor, yFor };
+  document.getElementById('dendrogramPanel').hidden = state.model !== 'hierarchical';
+  document.getElementById('plotNote').textContent =
+    `PCA map of ${rows.length} standardized rows · first two PCs retain ${(state.results.pca.explained_variance_ratio.slice(0, 2).reduce((sum, value) => sum + value, 0) * 100).toFixed(1)}% of variance. Hover a point for its features and label.`;
+}
+function drawDendrogram() {
+  const width = dendrogramCanvas.width = Math.round(dendrogramCanvas.clientWidth * devicePixelRatio);
+  const height = dendrogramCanvas.height = Math.round(dendrogramCanvas.clientHeight * devicePixelRatio);
+  dendrogramContext.clearRect(0, 0, width, height);
+  if (!width || !height || !state.results) return;
+  const tree = state.results.models.hierarchical.merge_tree;
+  const leafCount = state.results.rows_data.length;
+  const positions = new Array(leafCount + tree.length);
+  let order = 0;
+  function layout(node) {
+    if (node < leafCount) {
+      positions[node] = { x: order++, height: 0 };
+      return positions[node];
+    }
+    const merge = tree[node - leafCount];
+    const left = layout(merge.left), right = layout(merge.right);
+    positions[node] = { x: (left.x + right.x) / 2, height: merge.distance };
+    return positions[node];
+  }
+  layout(leafCount + tree.length - 1);
+  const padL = 52 * devicePixelRatio, padR = 16 * devicePixelRatio;
+  const padT = 15 * devicePixelRatio, padB = 31 * devicePixelRatio;
+  const maxDistance = Math.max(...tree.map(merge => merge.distance)) || 1;
+  const xFor = value => padL + (value + .5) / leafCount * (width - padL - padR);
+  const yFor = value => height - padB - value / maxDistance * (height - padT - padB);
+  dendrogramContext.strokeStyle = 'rgba(100,116,139,.4)';
+  dendrogramContext.fillStyle = '#64748b';
+  dendrogramContext.font = `${9 * devicePixelRatio}px system-ui`;
+  dendrogramContext.textAlign = 'right';
+  dendrogramContext.textBaseline = 'middle';
+  for (let tick = 0; tick <= 4; tick++) {
+    const distance = maxDistance * tick / 4, y = yFor(distance);
+    dendrogramContext.beginPath(); dendrogramContext.moveTo(padL, y); dendrogramContext.lineTo(width - padR, y); dendrogramContext.stroke();
+    dendrogramContext.fillText(distance.toFixed(1), padL - 5 * devicePixelRatio, y);
+  }
+  tree.forEach((merge, index) => {
+    const nodeId = leafCount + index;
+    const node = positions[nodeId], left = positions[merge.left], right = positions[merge.right];
+    const y = yFor(merge.distance);
+    dendrogramContext.strokeStyle = '#2563eb';
+    dendrogramContext.lineWidth = 1.2 * devicePixelRatio;
+    dendrogramContext.beginPath();
+    dendrogramContext.moveTo(xFor(left.x), yFor(left.height));
+    dendrogramContext.lineTo(xFor(left.x), y);
+    dendrogramContext.lineTo(xFor(right.x), y);
+    dendrogramContext.lineTo(xFor(right.x), yFor(right.height));
+    dendrogramContext.stroke();
+    if (index % 5 === 0) {
+      dendrogramContext.fillStyle = '#64748b';
+      dendrogramContext.textAlign = 'center';
+      dendrogramContext.textBaseline = 'top';
+      dendrogramContext.fillText(String(index + 1), xFor(node.x), height - padB + 4 * devicePixelRatio);
+    }
+  });
+}
+function renderModelDetails() {
+  const model = state.results.models[state.model];
+  const description = MODEL_DESCRIPTIONS[state.model];
+  document.getElementById('clusterMetric').textContent = model.cluster_count;
+  document.getElementById('noiseMetric').textContent = model.noise_count;
+  document.getElementById('silhouetteMetric').textContent = displayNumber(model.silhouette);
+  document.getElementById('ariMetric').textContent = displayNumber(model.reference_ari);
+  document.getElementById('modelDescription').textContent = description.summary;
+  const list = document.getElementById('modelSteps');
+  clear(list);
+  description.steps.forEach(text => {
+    const item = document.createElement('li');
+    item.textContent = text;
+    list.appendChild(item);
+  });
+  const sizes = document.getElementById('clusterSizes');
+  clear(sizes);
+  for (const [cluster, count] of Object.entries(model.cluster_sizes)) {
+    const row = document.createElement('tr');
+    tableCell(row, `Cluster ${Number(cluster) + 1}`);
+    tableCell(row, count);
+    sizes.appendChild(row);
+  }
+  if (model.noise_count) {
+    const row = document.createElement('tr');
+    tableCell(row, 'Noise / unassigned');
+    tableCell(row, model.noise_count);
+    sizes.appendChild(row);
+  }
+  document.getElementById('parameterText').textContent =
+    `Parameters used: ${JSON.stringify(model.parameters)}. Edit these in src/train_models.py or its command-line options, rerun training, then refresh this page to compare a new fit.`;
+}
+function render() {
+  if (!state.results) return;
+  renderModelDetails();
+  drawClusterPlot();
+  drawDendrogram();
+  renderPca();
+  renderKmeansElbow();
+}
+function loadResults(results) {
+  const requiredModels = Object.keys(MODEL_NAMES);
+  const validModels = requiredModels.every(name =>
+    results && results.models && results.models[name]
+    && Array.isArray(results.models[name].labels)
+    && results.models[name].labels.length === results.rows_data?.length
+  );
+  const validRows = Array.isArray(results?.rows_data) && results.rows_data.length > 2
+    && results.rows_data.every(row =>
+      Number.isFinite(row.pc1) && Number.isFinite(row.pc2) && row.features && row.labels
+    );
+  if (
+    !results || results.schema_version !== 1 || !validRows || !validModels
+    || !Array.isArray(results.dataset?.features)
+    || !Array.isArray(results.preprocessing?.features)
+    || !Array.isArray(results.pca?.explained_variance_ratio)
+    || !Array.isArray(results.models.hierarchical.merge_tree)
+    || !Array.isArray(results.kmeans_inertia_by_k)
+  ) {
+    throw new Error('This file is not a supported lab results JSON. Run src/train_models.py to regenerate it.');
+  }
+  state.results = results;
+  document.getElementById('modelSelect').disabled = false;
+  document.getElementById('rowCount').textContent = results.dataset.rows;
+  document.getElementById('featureCount').textContent = results.dataset.features.length;
+  document.getElementById('dataDescription').textContent =
+    `${results.dataset.name}. Features: ${results.dataset.features.join(', ')}. StandardScaler was fit before training.`;
+  renderScaleTable();
+  renderComparisonTable();
+  render();
+}
+async function loadDefaultResults() {
+  try {
+    const response = await fetch('./outputs/model_results.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Could not read outputs/model_results.json (HTTP ${response.status}).`);
+    loadResults(await response.json());
+    setStatus(`Loaded model results using scikit-learn ${state.results.environment.scikit_learn}.`);
+  } catch (error) {
+    setStatus(`${error.message} Run this folder through python -m http.server 8000, or choose a generated JSON file below.`, true);
+  }
+}
+
+document.querySelectorAll('[role=tab]').forEach(tab => {
+  tab.addEventListener('click', () => setActiveTab(tab.id));
+  tab.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const tabs = [...document.querySelectorAll('[role=tab]')], index = tabs.indexOf(tab);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+      : (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+    tabs[next].focus();
+    setActiveTab(tabs[next].id);
+  });
+});
+document.querySelectorAll('[data-open-tab]').forEach(button => {
+  button.addEventListener('click', () => setActiveTab(button.dataset.openTab));
+});
+document.getElementById('modelSelect').addEventListener('change', event => {
+  state.model = event.target.value;
+  state.hoverIndex = -1;
+  tooltip.style.display = 'none';
+  render();
+});
+clusterCanvas.addEventListener('mousemove', event => {
+  if (!state.results || !state.plotTransform) return;
+  const rect = clusterCanvas.getBoundingClientRect();
+  const x = (event.clientX - rect.left) * devicePixelRatio;
+  const y = (event.clientY - rect.top) * devicePixelRatio;
+  let hit = -1, nearest = 14 * devicePixelRatio;
+  state.results.rows_data.forEach((row, index) => {
+    const distance = Math.hypot(state.plotTransform.xFor(row.pc1) - x, state.plotTransform.yFor(row.pc2) - y);
+    if (distance < nearest) { hit = index; nearest = distance; }
+  });
+  if (hit !== state.hoverIndex) {
+    state.hoverIndex = hit;
+    drawClusterPlot();
+  }
+  if (hit < 0) { tooltip.style.display = 'none'; return; }
+  const row = state.results.rows_data[hit];
+  const label = row.labels[state.model];
+  const features = Object.entries(row.features).map(([name, value]) => `${name}: ${Number(value).toFixed(1)}`).join(' · ');
+  let detail = ` · DBSCAN point: ${row.dbscan_point_type}`;
+  if (state.model === 'hdbscan') detail = ` · membership: ${Number(row.hdbscan_membership_probability).toFixed(2)}`;
+  tooltip.style.display = 'block';
+  tooltip.style.left = `${event.clientX + 12}px`;
+  tooltip.style.top = `${event.clientY + 12}px`;
+  const reference = row.reference_profile
+    ? ` · reference profile (not used in training): ${row.reference_profile}`
+    : '';
+  tooltip.textContent = `${row.id} · ${MODEL_NAMES[state.model]}: ${label < 0 ? 'noise' : `cluster ${label + 1}`}${detail}${reference} · ${features}`;
+});
+clusterCanvas.addEventListener('mouseleave', () => {
+  state.hoverIndex = -1;
+  tooltip.style.display = 'none';
+  drawClusterPlot();
+});
+document.getElementById('taskProgress').textContent = '0 / 6';
+document.querySelectorAll('.task-check').forEach(check => {
+  check.addEventListener('change', () => {
+    const completed = [...document.querySelectorAll('.task-check')].filter(item => item.checked).length;
+    document.getElementById('taskProgress').textContent = `${completed} / 6`;
+  });
+});
+document.getElementById('resetTasks').addEventListener('click', () => {
+  document.querySelectorAll('.task-check').forEach(check => { check.checked = false; });
+  document.getElementById('taskProgress').textContent = '0 / 6';
+});
+document.getElementById('resultsFile').addEventListener('change', async event => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    loadResults(JSON.parse(await file.text()));
+    setStatus(`Loaded ${file.name}.`);
+  } catch (error) {
+    setStatus(`Could not load ${file.name}: ${error.message}`, true);
+  }
+});
+window.addEventListener('resize', () => requestAnimationFrame(render));
+loadDefaultResults();
+</script>
+</body>
+</html>

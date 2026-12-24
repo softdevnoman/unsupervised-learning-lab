@@ -1,0 +1,1773 @@
+{
+  "schema_version": 1,
+  "dataset": {
+    "name": "customers",
+    "rows": 48,
+    "features": [
+      "monthly_visits",
+      "spending_score",
+      "avg_basket_usd",
+      "promo_response_pct",
+      "days_since_visit"
+    ],
+    "reference_column": "reference_profile",
+    "reference_excluded_from_training": true
+  },
+  "environment": {
+    "scikit_learn": "1.10.0"
+  },
+  "preprocessing": {
+    "scaler": "StandardScaler",
+    "features": [
+      {
+        "feature": "monthly_visits",
+        "raw_min": 1.0,
+        "raw_max": 30.0,
+        "mean": 8.4375,
+        "scale": 7.345367729619351
+      },
+      {
+        "feature": "spending_score",
+        "raw_min": 8.0,
+        "raw_max": 98.0,
+        "mean": 59.145833333333336,
+        "scale": 23.170553855534447
+      },
+      {
+        "feature": "avg_basket_usd",
+        "raw_min": 15.0,
+        "raw_max": 175.0,
+        "mean": 83.39583333333333,
+        "scale": 34.41035429400414
+      },
+      {
+        "feature": "promo_response_pct",
+        "raw_min": 5.0,
+        "raw_max": 99.0,
+        "mean": 42.770833333333336,
+        "scale": 29.026022508068326
+      },
+      {
+        "feature": "days_since_visit",
+        "raw_min": 1.0,
+        "raw_max": 100.0,
+        "mean": 23.666666666666668,
+        "scale": 22.220798565508147
+      }
+    ]
+  },
+  "pca": {
+    "explained_variance_ratio": [
+      0.5020806328359356,
+      0.2765312559559756
+    ],
+    "components": [
+      {
+        "feature": "monthly_visits",
+        "pc1_loading": 0.35562979629581465,
+        "pc2_loading": 0.008687895213912453
+      },
+      {
+        "feature": "spending_score",
+        "pc1_loading": 0.4798811597528271,
+        "pc2_loading": -0.417494056416681
+      },
+      {
+        "feature": "avg_basket_usd",
+        "pc1_loading": 0.5783440390752148,
+        "pc2_loading": 0.08323392927613088
+      },
+      {
+        "feature": "promo_response_pct",
+        "pc1_loading": -0.5524353543511441,
+        "pc2_loading": -0.3597859689612489
+      },
+      {
+        "feature": "days_since_visit",
+        "pc1_loading": -0.0597902352393159,
+        "pc2_loading": 0.8302104569862805
+      }
+    ]
+  },
+  "models": {
+    "kmeans": {
+      "cluster_count": 3,
+      "noise_count": 0,
+      "silhouette": 0.6155786445140147,
+      "reference_ari": 0.9011478307564943,
+      "cluster_sizes": {
+        "0": 15,
+        "1": 17,
+        "2": 16
+      },
+      "labels": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1
+      ],
+      "inertia": 77.77477769124333,
+      "iterations": 2,
+      "parameters": {
+        "n_clusters": 3,
+        "n_init": 20,
+        "random_state": 42
+      },
+      "centers_scaled": [
+        [
+          1.056788480268811,
+          0.9949769353985475,
+          0.7305213943809963,
+          -0.5111792356626073,
+          -0.9030578539969668
+        ],
+        [
+          -0.41192427738052056,
+          -0.03168109972803454,
+          0.41415515133708747,
+          -0.8108427260105697,
+          1.108306297264208
+        ],
+        [
+          -0.553069655535207,
+          -0.899129708475102,
+          -1.124903655527839,
+          1.3407509298199247,
+          -0.33095870272106453
+        ]
+      ],
+      "centers_pca": [
+        [
+          1.6121763752247027,
+          -0.9112244801822538
+        ],
+        [
+          0.4595007477302831,
+          1.25597698984037
+        ],
+        [
+          -1.9996348962365844,
+          -0.48020260153453026
+        ]
+      ]
+    },
+    "dbscan": {
+      "cluster_count": 3,
+      "noise_count": 3,
+      "silhouette": 0.7106066248820061,
+      "reference_ari": 1.0,
+      "cluster_sizes": {
+        "0": 15,
+        "1": 15,
+        "2": 15
+      },
+      "labels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        -1,
+        -1,
+        -1
+      ],
+      "parameters": {
+        "eps": 1.35,
+        "min_samples": 4
+      },
+      "core_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44
+      ]
+    },
+    "hdbscan": {
+      "cluster_count": 3,
+      "noise_count": 3,
+      "silhouette": 0.7106066248820061,
+      "reference_ari": 1.0,
+      "cluster_sizes": {
+        "0": 15,
+        "1": 15,
+        "2": 15
+      },
+      "labels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        -1,
+        -1,
+        -1
+      ],
+      "parameters": {
+        "min_cluster_size": 6,
+        "min_samples": 4
+      },
+      "membership_probabilities": [
+        1.0,
+        1.0,
+        0.7594152964628573,
+        1.0,
+        1.0,
+        0.7990221572908275,
+        0.6902374812600994,
+        0.6720041516490787,
+        1.0,
+        0.740865126764154,
+        0.8264416899733538,
+        0.8114862743528997,
+        0.6563250112531425,
+        0.49109120588657673,
+        1.0,
+        1.0,
+        1.0,
+        0.8799781348966152,
+        1.0,
+        0.6101576851208697,
+        1.0,
+        0.6334004347720927,
+        1.0,
+        0.5329586285141514,
+        0.880009556645446,
+        1.0,
+        0.7388599955509193,
+        0.611523917099988,
+        0.6614883151407485,
+        0.6995695017085837,
+        1.0,
+        0.766296542585713,
+        1.0,
+        0.766296542585713,
+        1.0,
+        0.927208291695623,
+        0.766296542585713,
+        1.0,
+        0.766296542585713,
+        0.809452124231226,
+        0.8656143640874121,
+        0.7619504015021599,
+        0.766296542585713,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "hierarchical": {
+      "cluster_count": 3,
+      "noise_count": 0,
+      "silhouette": 0.6155786445140147,
+      "reference_ari": 0.9011478307564943,
+      "cluster_sizes": {
+        "0": 17,
+        "1": 16,
+        "2": 15
+      },
+      "labels": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "parameters": {
+        "n_clusters": 3,
+        "linkage": "ward"
+      },
+      "merge_tree": [
+        {
+          "left": 15,
+          "right": 25,
+          "distance": 0.13514290572563928
+        },
+        {
+          "left": 18,
+          "right": 24,
+          "distance": 0.14185569070620227
+        },
+        {
+          "left": 1,
+          "right": 8,
+          "distance": 0.21318771499353484
+        },
+        {
+          "left": 19,
+          "right": 23,
+          "distance": 0.24455242382561543
+        },
+        {
+          "left": 3,
+          "right": 5,
+          "distance": 0.2483588986336097
+        },
+        {
+          "left": 2,
+          "right": 6,
+          "distance": 0.24999055502575646
+        },
+        {
+          "left": 33,
+          "right": 42,
+          "distance": 0.25381504468964405
+        },
+        {
+          "left": 16,
+          "right": 21,
+          "distance": 0.2589799226494654
+        },
+        {
+          "left": 4,
+          "right": 14,
+          "distance": 0.25918460130777693
+        },
+        {
+          "left": 22,
+          "right": 48,
+          "distance": 0.2815593183023646
+        },
+        {
+          "left": 38,
+          "right": 54,
+          "distance": 0.29280924433883987
+        },
+        {
+          "left": 37,
+          "right": 44,
+          "distance": 0.3133063184228576
+        },
+        {
+          "left": 0,
+          "right": 11,
+          "distance": 0.33331741573189944
+        },
+        {
+          "left": 9,
+          "right": 60,
+          "distance": 0.3453102779092611
+        },
+        {
+          "left": 30,
+          "right": 34,
+          "distance": 0.34859649577691093
+        },
+        {
+          "left": 20,
+          "right": 49,
+          "distance": 0.4024004086709813
+        },
+        {
+          "left": 17,
+          "right": 51,
+          "distance": 0.41537841488068833
+        },
+        {
+          "left": 27,
+          "right": 29,
+          "distance": 0.4169661616384424
+        },
+        {
+          "left": 32,
+          "right": 59,
+          "distance": 0.4177842871868264
+        },
+        {
+          "left": 10,
+          "right": 52,
+          "distance": 0.43388123942809614
+        },
+        {
+          "left": 50,
+          "right": 56,
+          "distance": 0.44072045129052695
+        },
+        {
+          "left": 36,
+          "right": 58,
+          "distance": 0.44090889797127414
+        },
+        {
+          "left": 43,
+          "right": 62,
+          "distance": 0.4411463826428711
+        },
+        {
+          "left": 31,
+          "right": 69,
+          "distance": 0.4738112106852665
+        },
+        {
+          "left": 26,
+          "right": 28,
+          "distance": 0.5407163095585834
+        },
+        {
+          "left": 35,
+          "right": 66,
+          "distance": 0.5572394436938487
+        },
+        {
+          "left": 39,
+          "right": 70,
+          "distance": 0.6383115177163952
+        },
+        {
+          "left": 12,
+          "right": 68,
+          "distance": 0.6601798541566429
+        },
+        {
+          "left": 7,
+          "right": 53,
+          "distance": 0.703731044592722
+        },
+        {
+          "left": 63,
+          "right": 72,
+          "distance": 0.7091234330124943
+        },
+        {
+          "left": 40,
+          "right": 73,
+          "distance": 0.7213939900999277
+        },
+        {
+          "left": 13,
+          "right": 61,
+          "distance": 0.749404955944759
+        },
+        {
+          "left": 41,
+          "right": 74,
+          "distance": 0.7734730597576779
+        },
+        {
+          "left": 57,
+          "right": 65,
+          "distance": 0.839734343721482
+        },
+        {
+          "left": 55,
+          "right": 77,
+          "distance": 0.9390341276055798
+        },
+        {
+          "left": 76,
+          "right": 79,
+          "distance": 0.9717786124274698
+        },
+        {
+          "left": 67,
+          "right": 75,
+          "distance": 1.165805567217413
+        },
+        {
+          "left": 64,
+          "right": 81,
+          "distance": 1.2428909769220502
+        },
+        {
+          "left": 78,
+          "right": 80,
+          "distance": 1.3113904247115056
+        },
+        {
+          "left": 83,
+          "right": 84,
+          "distance": 1.866331760901395
+        },
+        {
+          "left": 82,
+          "right": 85,
+          "distance": 2.8550667423607003
+        },
+        {
+          "left": 71,
+          "right": 86,
+          "distance": 3.051468968783653
+        },
+        {
+          "left": 46,
+          "right": 87,
+          "distance": 4.165194420508731
+        },
+        {
+          "left": 45,
+          "right": 47,
+          "distance": 4.748345604755805
+        },
+        {
+          "left": 89,
+          "right": 91,
+          "distance": 8.981537577953013
+        },
+        {
+          "left": 88,
+          "right": 92,
+          "distance": 10.894054966019898
+        },
+        {
+          "left": 90,
+          "right": 93,
+          "distance": 14.34468581094931
+        }
+      ]
+    }
+  },
+  "kmeans_inertia_by_k": [
+    {
+      "k": 1,
+      "inertia": 239.99999999999994
+    },
+    {
+      "k": 2,
+      "inertia": 137.11499449257474
+    },
+    {
+      "k": 3,
+      "inertia": 77.77477769124333
+    },
+    {
+      "k": 4,
+      "inertia": 37.44076905915229
+    },
+    {
+      "k": 5,
+      "inertia": 26.167376068050405
+    },
+    {
+      "k": 6,
+      "inertia": 17.49295378773187
+    },
+    {
+      "k": 7,
+      "inertia": 12.837222354007082
+    },
+    {
+      "k": 8,
+      "inertia": 8.761519302340012
+    }
+  ],
+  "rows_data": [
+    {
+      "id": "C001",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 4.0,
+        "spending_score": 31.0,
+        "avg_basket_usd": 42.0,
+        "promo_response_pct": 82.0,
+        "days_since_visit": 18.0
+      },
+      "pc1": -2.22489635834022,
+      "pc2": -0.2962133779476392,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C002",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 6.0,
+        "spending_score": 36.0,
+        "avg_basket_usd": 49.0,
+        "promo_response_pct": 74.0,
+        "days_since_visit": 14.0
+      },
+      "pc1": -1.7438380815047,
+      "pc2": -0.41729244377593,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C003",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 3.0,
+        "spending_score": 28.0,
+        "avg_basket_usd": 37.0,
+        "promo_response_pct": 91.0,
+        "days_since_visit": 23.0
+      },
+      "pc1": -2.604226090402986,
+      "pc2": -0.1801838459690894,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.7594152964628573
+    },
+    {
+      "id": "C004",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 5.0,
+        "spending_score": 39.0,
+        "avg_basket_usd": 53.0,
+        "promo_response_pct": 68.0,
+        "days_since_visit": 12.0
+      },
+      "pc1": -1.5433161055779057,
+      "pc2": -0.463206660477896,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C005",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 7.0,
+        "spending_score": 34.0,
+        "avg_basket_usd": 46.0,
+        "promo_response_pct": 79.0,
+        "days_since_visit": 16.0
+      },
+      "pc1": -1.8878095534411548,
+      "pc2": -0.3745823769366214,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C006",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 4.0,
+        "spending_score": 42.0,
+        "avg_basket_usd": 56.0,
+        "promo_response_pct": 71.0,
+        "days_since_visit": 10.0
+      },
+      "pc1": -1.5308931473710652,
+      "pc2": -0.6230973508295095,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.7990221572908275
+    },
+    {
+      "id": "C007",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 2.0,
+        "spending_score": 30.0,
+        "avg_basket_usd": 34.0,
+        "promo_response_pct": 88.0,
+        "days_since_visit": 26.0
+      },
+      "pc1": -2.6126167233069775,
+      "pc2": -0.07538834968056875,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.6902374812600994
+    },
+    {
+      "id": "C008",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 6.0,
+        "spending_score": 27.0,
+        "avg_basket_usd": 45.0,
+        "promo_response_pct": 95.0,
+        "days_since_visit": 21.0
+      },
+      "pc1": -2.4159804091928536,
+      "pc2": -0.2635712125819072,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.6720041516490787
+    },
+    {
+      "id": "C009",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 5.0,
+        "spending_score": 33.0,
+        "avg_basket_usd": 51.0,
+        "promo_response_pct": 76.0,
+        "days_since_visit": 15.0
+      },
+      "pc1": -1.861527090612754,
+      "pc2": -0.34701129747457343,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C010",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 3.0,
+        "spending_score": 38.0,
+        "avg_basket_usd": 40.0,
+        "promo_response_pct": 84.0,
+        "days_since_visit": 19.0
+      },
+      "pc1": -2.2027062430840263,
+      "pc2": -0.4157907116677733,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.740865126764154
+    },
+    {
+      "id": "C011",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 7.0,
+        "spending_score": 40.0,
+        "avg_basket_usd": 58.0,
+        "promo_response_pct": 66.0,
+        "days_since_visit": 11.0
+      },
+      "pc1": -1.3009823413595325,
+      "pc2": -0.47933638882227836,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.8264416899733538
+    },
+    {
+      "id": "C012",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 4.0,
+        "spending_score": 35.0,
+        "avg_basket_usd": 47.0,
+        "promo_response_pct": 89.0,
+        "days_since_visit": 17.0
+      },
+      "pc1": -2.188552924889133,
+      "pc2": -0.48032116955653104,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.8114862743528997
+    },
+    {
+      "id": "C013",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 5.0,
+        "spending_score": 29.0,
+        "avg_basket_usd": 39.0,
+        "promo_response_pct": 72.0,
+        "days_since_visit": 24.0
+      },
+      "pc1": -2.0941445122447213,
+      "pc2": 0.08187349668790109,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.6563250112531425
+    },
+    {
+      "id": "C014",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 2.0,
+        "spending_score": 41.0,
+        "avg_basket_usd": 55.0,
+        "promo_response_pct": 93.0,
+        "days_since_visit": 13.0
+      },
+      "pc1": -2.0920276395928163,
+      "pc2": -0.7704742442984136,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.49109120588657673
+    },
+    {
+      "id": "C015",
+      "reference_profile": "regular_value",
+      "features": {
+        "monthly_visits": 6.0,
+        "spending_score": 32.0,
+        "avg_basket_usd": 43.0,
+        "promo_response_pct": 80.0,
+        "days_since_visit": 20.0
+      },
+      "pc1": -2.0578638641469156,
+      "pc2": -0.20993296547379806,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": 0,
+        "hdbscan": 0,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C016",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 16.0,
+        "spending_score": 82.0,
+        "avg_basket_usd": 108.0,
+        "promo_response_pct": 28.0,
+        "days_since_visit": 3.0
+      },
+      "pc1": 1.5897328432196842,
+      "pc2": -0.9323909053770676,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C017",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 19.0,
+        "spending_score": 90.0,
+        "avg_basket_usd": 126.0,
+        "promo_response_pct": 19.0,
+        "days_since_visit": 2.0
+      },
+      "pc1": 2.3771792617972927,
+      "pc2": -0.9552537333867784,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C018",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 14.0,
+        "spending_score": 76.0,
+        "avg_basket_usd": 94.0,
+        "promo_response_pct": 34.0,
+        "days_since_visit": 5.0
+      },
+      "pc1": 1.0137591716171264,
+      "pc2": -0.8601587250885084,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.8799781348966152
+    },
+    {
+      "id": "C019",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 18.0,
+        "spending_score": 87.0,
+        "avg_basket_usd": 119.0,
+        "promo_response_pct": 23.0,
+        "days_since_visit": 1.0
+      },
+      "pc1": 2.075541475268928,
+      "pc2": -1.0062566615970714,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C020",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 13.0,
+        "spending_score": 73.0,
+        "avg_basket_usd": 86.0,
+        "promo_response_pct": 39.0,
+        "days_since_visit": 6.0
+      },
+      "pc1": 0.6709002347147003,
+      "pc2": -0.8512520780085234,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.6101576851208697
+    },
+    {
+      "id": "C021",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 17.0,
+        "spending_score": 85.0,
+        "avg_basket_usd": 113.0,
+        "promo_response_pct": 26.0,
+        "days_since_visit": 4.0
+      },
+      "pc1": 1.8196912608654139,
+      "pc2": -0.9110162831281198,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C022",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 20.0,
+        "spending_score": 92.0,
+        "avg_basket_usd": 132.0,
+        "promo_response_pct": 16.0,
+        "days_since_visit": 2.0
+      },
+      "pc1": 2.6249572773016916,
+      "pc2": -0.9384085194493045,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.6334004347720927
+    },
+    {
+      "id": "C023",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 15.0,
+        "spending_score": 79.0,
+        "avg_basket_usd": 101.0,
+        "promo_response_pct": 31.0,
+        "days_since_visit": 3.0
+      },
+      "pc1": 1.3044367403847767,
+      "pc2": -0.9336366793682634,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C024",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 12.0,
+        "spending_score": 75.0,
+        "avg_basket_usd": 91.0,
+        "promo_response_pct": 42.0,
+        "days_since_visit": 7.0
+      },
+      "pc1": 0.6881547100363823,
+      "pc2": -0.8762011473162815,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.5329586285141514
+    },
+    {
+      "id": "C025",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 18.0,
+        "spending_score": 88.0,
+        "avg_basket_usd": 123.0,
+        "promo_response_pct": 21.0,
+        "days_since_visit": 1.0
+      },
+      "pc1": 2.20154619926356,
+      "pc2": -0.9898089326849543,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.880009556645446
+    },
+    {
+      "id": "C026",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 16.0,
+        "spending_score": 80.0,
+        "avg_basket_usd": 105.0,
+        "promo_response_pct": 29.0,
+        "days_since_visit": 4.0
+      },
+      "pc1": 1.4761662511509777,
+      "pc2": -0.8786443143297084,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C027",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 14.0,
+        "spending_score": 84.0,
+        "avg_basket_usd": 116.0,
+        "promo_response_pct": 24.0,
+        "days_since_visit": 5.0
+      },
+      "pc1": 1.7395297858003254,
+      "pc2": -0.8271372632638068,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.7388599955509193
+    },
+    {
+      "id": "C028",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 19.0,
+        "spending_score": 77.0,
+        "avg_basket_usd": 97.0,
+        "promo_response_pct": 36.0,
+        "days_since_visit": 3.0
+      },
+      "pc1": 1.294286025813397,
+      "pc2": -0.9645208877240685,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.611523917099988
+    },
+    {
+      "id": "C029",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 15.0,
+        "spending_score": 91.0,
+        "avg_basket_usd": 128.0,
+        "promo_response_pct": 18.0,
+        "days_since_visit": 2.0
+      },
+      "pc1": 2.256874954617358,
+      "pc2": -0.9607701083162338,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.6614883151407485
+    },
+    {
+      "id": "C030",
+      "reference_profile": "loyal_high_value",
+      "features": {
+        "monthly_visits": 17.0,
+        "spending_score": 74.0,
+        "avg_basket_usd": 89.0,
+        "promo_response_pct": 33.0,
+        "days_since_visit": 6.0
+      },
+      "pc1": 1.049889436518923,
+      "pc2": -0.7829109636951191,
+      "labels": {
+        "kmeans": 0,
+        "dbscan": 1,
+        "hdbscan": 1,
+        "hierarchical": 2
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.6995695017085837
+    },
+    {
+      "id": "C031",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 2.0,
+        "spending_score": 62.0,
+        "avg_basket_usd": 91.0,
+        "promo_response_pct": 24.0,
+        "days_since_visit": 41.0
+      },
+      "pc1": 0.18585743754001344,
+      "pc2": 0.8396276718487279,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C032",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 4.0,
+        "spending_score": 70.0,
+        "avg_basket_usd": 108.0,
+        "promo_response_pct": 16.0,
+        "days_since_visit": 32.0
+      },
+      "pc1": 0.9105745156693366,
+      "pc2": 0.5018730057835792,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.766296542585713
+    },
+    {
+      "id": "C033",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 1.0,
+        "spending_score": 58.0,
+        "avg_basket_usd": 79.0,
+        "promo_response_pct": 30.0,
+        "days_since_visit": 53.0
+      },
+      "pc1": -0.29357186932730356,
+      "pc2": 1.2554623855904463,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C034",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 3.0,
+        "spending_score": 75.0,
+        "avg_basket_usd": 116.0,
+        "promo_response_pct": 12.0,
+        "days_since_visit": 28.0
+      },
+      "pc1": 1.1870638344332085,
+      "pc2": 0.33008332654496403,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.766296542585713
+    },
+    {
+      "id": "C035",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 2.0,
+        "spending_score": 66.0,
+        "avg_basket_usd": 97.0,
+        "promo_response_pct": 21.0,
+        "days_since_visit": 46.0
+      },
+      "pc1": 0.41318790757265444,
+      "pc2": 1.0060628287859583,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C036",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 4.0,
+        "spending_score": 55.0,
+        "avg_basket_usd": 84.0,
+        "promo_response_pct": 28.0,
+        "days_since_visit": 57.0
+      },
+      "pc1": -0.09911952839892944,
+      "pc2": 1.4993979612877184,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.927208291695623
+    },
+    {
+      "id": "C037",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 1.0,
+        "spending_score": 72.0,
+        "avg_basket_usd": 111.0,
+        "promo_response_pct": 14.0,
+        "days_since_visit": 35.0
+      },
+      "pc1": 0.8871640333185657,
+      "pc2": 0.6064208453888562,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.766296542585713
+    },
+    {
+      "id": "C038",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 3.0,
+        "spending_score": 60.0,
+        "avg_basket_usd": 88.0,
+        "promo_response_pct": 26.0,
+        "days_since_visit": 49.0
+      },
+      "pc1": 0.08283881778481628,
+      "pc2": 1.143694793751755,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C039",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 2.0,
+        "spending_score": 74.0,
+        "avg_basket_usd": 120.0,
+        "promo_response_pct": 18.0,
+        "days_since_visit": 31.0
+      },
+      "pc1": 1.06289986741411,
+      "pc2": 0.3943081608902269,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.766296542585713
+    },
+    {
+      "id": "C040",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 4.0,
+        "spending_score": 63.0,
+        "avg_basket_usd": 102.0,
+        "promo_response_pct": 11.0,
+        "days_since_visit": 44.0
+      },
+      "pc1": 0.7276284598399534,
+      "pc2": 1.1238067683483919,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.809452124231226
+    },
+    {
+      "id": "C041",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 1.0,
+        "spending_score": 68.0,
+        "avg_basket_usd": 93.0,
+        "promo_response_pct": 32.0,
+        "days_since_visit": 55.0
+      },
+      "pc1": 0.10539177585133287,
+      "pc2": 1.1590765858195724,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.8656143640874121
+    },
+    {
+      "id": "C042",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 3.0,
+        "spending_score": 57.0,
+        "avg_basket_usd": 82.0,
+        "promo_response_pct": 20.0,
+        "days_since_visit": 38.0
+      },
+      "pc1": 0.0636553150378902,
+      "pc2": 0.8466277599109412,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.7619504015021599
+    },
+    {
+      "id": "C043",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 2.0,
+        "spending_score": 71.0,
+        "avg_basket_usd": 114.0,
+        "promo_response_pct": 15.0,
+        "days_since_visit": 29.0
+      },
+      "pc1": 0.9624025179903511,
+      "pc2": 0.39631203401782517,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 0.766296542585713
+    },
+    {
+      "id": "C044",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 4.0,
+        "spending_score": 65.0,
+        "avg_basket_usd": 99.0,
+        "promo_response_pct": 27.0,
+        "days_since_visit": 47.0
+      },
+      "pc1": 0.4060374301371428,
+      "pc2": 0.9942745250390567,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C045",
+      "reference_profile": "occasional_premium",
+      "features": {
+        "monthly_visits": 1.0,
+        "spending_score": 59.0,
+        "avg_basket_usd": 86.0,
+        "promo_response_pct": 23.0,
+        "days_since_visit": 51.0
+      },
+      "pc1": -0.016601792756315747,
+      "pc2": 1.2664194253408743,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": 2,
+        "hdbscan": 2,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "core",
+      "hdbscan_membership_probability": 1.0
+    },
+    {
+      "id": "C046",
+      "reference_profile": "rare_pattern",
+      "features": {
+        "monthly_visits": 30.0,
+        "spending_score": 8.0,
+        "avg_basket_usd": 15.0,
+        "promo_response_pct": 5.0,
+        "days_since_visit": 100.0
+      },
+      "pc1": -0.6513819453170308,
+      "pc2": 4.101760556541452,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": -1,
+        "hdbscan": -1,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "noise",
+      "hdbscan_membership_probability": 0.0
+    },
+    {
+      "id": "C047",
+      "reference_profile": "rare_pattern",
+      "features": {
+        "monthly_visits": 1.0,
+        "spending_score": 98.0,
+        "avg_basket_usd": 20.0,
+        "promo_response_pct": 99.0,
+        "days_since_visit": 2.0
+      },
+      "pc1": -1.6327772547175867,
+      "pc2": -2.368712725747852,
+      "labels": {
+        "kmeans": 2,
+        "dbscan": -1,
+        "hdbscan": -1,
+        "hierarchical": 1
+      },
+      "dbscan_point_type": "noise",
+      "hdbscan_membership_probability": 0.0
+    },
+    {
+      "id": "C048",
+      "reference_profile": "rare_pattern",
+      "features": {
+        "monthly_visits": 25.0,
+        "spending_score": 10.0,
+        "avg_basket_usd": 175.0,
+        "promo_response_pct": 5.0,
+        "days_since_visit": 85.0
+      },
+      "pc1": 1.8774859346250172,
+      "pc2": 3.8864001923959446,
+      "labels": {
+        "kmeans": 1,
+        "dbscan": -1,
+        "hdbscan": -1,
+        "hierarchical": 0
+      },
+      "dbscan_point_type": "noise",
+      "hdbscan_membership_probability": 0.0
+    }
+  ],
+  "training_seconds": 0.314
+}

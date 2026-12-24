@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>HDBSCAN — Interactive Tutorial</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --text: #172033;
+    --muted: #5b677a;
+    --accent: #2563eb;
+    --accent2: #7c3aed;
+    --good: #047857;
+    --warn: #b45309;
+    --noise: #dc2626;
+    --border: #dbe3ee;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 24px 32px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 16px;
+    padding: 16px 32px 32px;
+    max-width: 1700px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1200px) { .layout { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(15,23,42,.045);
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  canvas { display: block; width: 100%; }
+  #scatter { height: 420px; cursor: crosshair; }
+  #mst     { height: 280px; }
+  #tree    { height: 320px; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  button {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:hover { background: #e8efff; border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: #1d4ed8; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid rgba(37,99,235,.28); outline-offset: 2px; }
+
+  select {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  label { font-size: 14px; color: var(--muted); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  .status {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  .status div {
+    background: var(--panel2);
+    padding: 8px 10px;
+    border-radius: 8px;
+  }
+  .status b {
+    color: var(--accent);
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .status span { font-size: 15px; font-family: monospace; }
+
+  .explain { font-size: 14px; color: var(--muted); }
+  .explain b { color: var(--text); }
+  .step-box {
+    background: var(--panel2);
+    border-left: 3px solid var(--accent);
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .concept-box {
+    background: var(--panel2);
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .concept-box h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: var(--accent);
+  }
+  .concept-box code {
+    background: #eef2ff;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    color: var(--accent2);
+  }
+
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: #ffffff;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--text);
+    z-index: 100;
+    display: none;
+    white-space: normal;
+    max-width: 260px;
+    box-shadow: 0 8px 24px rgba(15,23,42,.16);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px 8px 0 0;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .tab.active {
+    background: var(--panel);
+    color: var(--text);
+    border-bottom-color: var(--panel);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  header { max-width: 1700px; margin:0 auto; padding:28px 32px 18px; }
+  header h1 { font-size:clamp(24px,4vw,36px); }
+  .learning-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; max-width:1636px; margin:18px auto 0; padding:0 32px; }
+  .learning-grid .card h2 { text-transform:none; font-size:16px; }
+  .learning-grid p { margin:0; color:var(--muted); font-size:14px; }
+  .learning-grid .story { color:var(--text); background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:12px; }
+  .lesson-note { color:var(--muted); font-size:12px; }
+  .dataset-insight { background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; border-radius:8px; padding:10px 12px; font-size:13px; }
+  @media(max-width:700px) {
+    header { padding:20px 16px 14px; }
+    .learning-grid { grid-template-columns:1fr; padding:0 16px; }
+    .layout { padding:16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="lesson-note" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:var(--good)">A visual, hands-on lesson</div>
+  <h1>🌲 HDBSCAN — Hierarchical Density-Based Clustering</h1>
+  <p>No more eps! Build a cluster hierarchy, pick the most stable clusters, and find outliers — all automatically.</p>
+</header>
+
+<section class="learning-grid" aria-label="HDBSCAN lesson overview">
+  <article class="card">
+    <h2>HDBSCAN in plain language</h2>
+    <p>Instead of guessing one neighborhood radius, HDBSCAN compares clusters across many density levels. It keeps groups that persist, while smaller or less-connected points can be labeled as noise.</p>
+  </article>
+  <article class="card">
+    <h2>Real-world picture: city service areas</h2>
+    <p class="story">Imagine anonymized service-call locations: downtown calls form a dense group, suburban calls form a wider sparse group, and isolated calls may be outliers. HDBSCAN can adapt to those different densities; the plotted locations here are simulated, not real records.</p>
+  </article>
+</section>
+
+<div class="layout">
+
+  <!-- ================= LEFT ================= -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <h2>1. Points & Final Clusters</h2>
+      <canvas id="scatter"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#2563eb"></span>Cluster A</span>
+        <span><span class="dot" style="background:#7c3aed"></span>Cluster B</span>
+        <span><span class="dot" style="background:#0891b2"></span>Cluster C</span>
+        <span><span class="dot" style="background:#059669"></span>Cluster D</span>
+        <span><span class="dot" style="background:var(--noise)"></span>Noise (label -1)</span>
+        <span><span class="dot" style="background:#d97706"></span>Hover to see outlier score</span>
+      </div>
+      <div class="explain" style="margin-top:8px;">
+        Hover any point to see its <b>outlier score</b> (GLOSH). Higher = more of an outlier.
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>2. Mutual Reachability Graph → Minimum Spanning Tree</h2>
+      <canvas id="mst"></canvas>
+      <div class="explain" style="margin-top:8px;">
+        HDBSCAN doesn't use raw Euclidean distance. It uses <b>mutual reachability distance</b>:
+        <code>max(core_dist(a), core_dist(b), euclid(a,b))</code>. Then it builds a <b>Minimum Spanning Tree</b>
+        (teal edges). This graph encodes all the density information HDBSCAN needs.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Condensed Cluster Tree (hierarchy)</h2>
+      <canvas id="tree"></canvas>
+      <div class="explain" style="margin-top:8px;">
+        The MST is progressively cut from high to low distance to build a tree of clusters.
+        A cluster's <b>stability</b> = total area of its branch (how long it persists).
+        HDBSCAN picks the most stable clusters — no eps needed.
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= RIGHT ================= -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <h2>Parameters</h2>
+
+      <div class="controls">
+        <label for="minClusterSize">min_cluster_size: <b id="mcsVal">5</b></label>
+      </div>
+      <input type="range" id="minClusterSize" min="2" max="15" step="1" value="5" />
+
+      <div class="controls" style="margin-top:12px;">
+        <label for="minSamples">min_samples: <b id="msVal">5</b></label>
+      </div>
+      <input type="range" id="minSamples" min="1" max="15" step="1" value="5" />
+
+      <div class="controls" style="margin-top:12px;">
+        <label for="dataset">Dataset:</label>
+        <select id="dataset">
+          <option value="blobs">3 Blobs (same density)</option>
+          <option value="vary">Varying density (DBSCAN can struggle)</option>
+          <option value="moons">Two Moons</option>
+          <option value="circles">Concentric Circles</option>
+        </select>
+      </div>
+      <div class="dataset-insight" id="datasetInsight">Three similarly dense groups: compare how the tree and MST represent their structure.</div>
+
+      <div class="controls">
+        <label for="showMST">Show MST edges:</label>
+        <select id="showMST">
+          <option value="on">On</option>
+          <option value="off">Off</option>
+        </select>
+      </div>
+
+      <div class="controls">
+        <label for="showCore">Show core distances:</label>
+        <select id="showCore">
+          <option value="off">Off</option>
+          <option value="on">On</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>Status</h2>
+      <div class="status">
+        <div><b>Clusters found</b><span id="stClusters">—</span></div>
+        <div><b>Noise points</b><span id="stNoise">—</span></div>
+        <div><b>MST edges</b><span id="stEdges">—</span></div>
+        <div><b>Total stability</b><span id="stStab">—</span></div>
+      </div>
+      <div class="step-box" id="stepBox">
+        Hover a point or adjust sliders. HDBSCAN recomputes automatically.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Why HDBSCAN?</h2>
+
+      <div class="concept-box">
+        <h3>Problem with DBSCAN</h3>
+        DBSCAN needs one global <code>eps</code>. If clusters have <b>different densities</b>,
+        one eps can't fit both:
+        <ul style="padding-left:18px; margin:6px 0;">
+          <li>eps too small → sparse cluster becomes noise</li>
+          <li>eps too big → dense cluster + sparse cluster merge</li>
+        </ul>
+        Try the "Varying density" dataset to explore a case where one global DBSCAN radius can be difficult to choose.
+      </div>
+
+      <div class="concept-box">
+        <h3>HDBSCAN's answer</h3>
+        Instead of picking one eps, HDBSCAN explores <b>all possible eps values</b>
+        via the MST, builds a hierarchy, and picks the most <b>stable</b> clusters.
+        No eps needed — only <code>min_cluster_size</code> and <code>min_samples</code>.
+      </div>
+
+      <div class="concept-box">
+        <h3>Step 1 — Core distance</h3>
+        For each point, <code>core_dist(i)</code> = distance to its <code>min_samples</code>-th
+        nearest neighbor. Measures <b>local density</b> around i.
+      </div>
+
+      <div class="concept-box">
+        <h3>Step 2 — Mutual reachability</h3>
+        <code>mreach(a,b) = max(core_dist(a), core_dist(b), euclid(a,b))</code><br>
+        Sparse points get "pushed apart", dense points stay "close".
+      </div>
+
+      <div class="concept-box">
+        <h3>Step 3 — MST</h3>
+        Build a minimum spanning tree over the mutual reachability distances.
+        The MST is HDBSCAN's compact representation of all density info.
+      </div>
+
+      <div class="concept-box">
+        <h3>Step 4 — Cluster tree</h3>
+        Cut the MST at every distance value (high→low). Track how clusters merge/split.
+        This gives a hierarchical tree of candidate clusters.
+      </div>
+
+      <div class="concept-box">
+        <h3>Step 5 — Condense & extract</h3>
+        Remove tiny clusters (size &lt; <code>min_cluster_size</code>). For each remaining
+        cluster compute <b>stability</b> = sum of (1/distance) over its lifespan.
+        Pick the most stable non-overlapping clusters → final labels.
+      </div>
+
+      <div class="concept-box">
+        <h3>Bonus — Outlier score (GLOSH)</h3>
+        <code>outlier_score(i)</code> ≈ how quickly a point's cluster breaks up as
+        distance increases. ~0 = core, ~1 = extreme outlier.
+      </div>
+      <div class="concept-box">
+        <h3>How to read these visuals</h3>
+        In the scatter plot, hover a point for its outlier score and core distance. Long MST edges often connect separate dense regions. In the condensed tree, longer-lived branches represent more stable groups.
+      </div>
+      <p class="lesson-note">Educational note: this standalone page uses a simplified HDBSCAN-style stability and outlier-score calculation. A production HDBSCAN library can return different labels and scores.</p>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+/* ============================================================
+   DATASETS
+   ============================================================ */
+function mulberry32(seed) {
+  return function() {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+const DATASETS = {
+  blobs: () => {
+    const r = mulberry32(42);
+    const pts = [];
+    const centers = [[2,2],[8,3],[5,7]];
+    for (let c=0; c<3; c++) for (let i=0; i<20; i++) {
+      const a = r()*Math.PI*2, rad = r()*0.8;
+      pts.push([centers[c][0]+Math.cos(a)*rad, centers[c][1]+Math.sin(a)*rad]);
+    }
+    return pts;
+  },
+  vary: () => {
+    const r = mulberry32(7);
+    const pts = [];
+    // Dense cluster
+    for (let i=0; i<40; i++) {
+      const a = r()*Math.PI*2, rad = r()*0.5;
+      pts.push([2+Math.cos(a)*rad, 5+Math.sin(a)*rad]);
+    }
+    // Sparse cluster
+    for (let i=0; i<25; i++) {
+      const a = r()*Math.PI*2, rad = r()*2.0;
+      pts.push([8+Math.cos(a)*rad, 5+Math.sin(a)*rad]);
+    }
+    // Medium cluster
+    for (let i=0; i<20; i++) {
+      const a = r()*Math.PI*2, rad = r()*1.0;
+      pts.push([5+Math.cos(a)*rad, 2+Math.sin(a)*rad]);
+    }
+    // a few outliers
+    pts.push([0.2, 8.5], [9.5, 8.2], [10, 1], [4.5, 8.8]);
+    return pts;
+  },
+  moons: () => {
+    const r = mulberry32(11);
+    const pts = [];
+    for (let i=0; i<35; i++) {
+      const t = Math.PI * (i/34);
+      pts.push([Math.cos(t)*2.5 + 4 + (r()-0.5)*0.4,
+                Math.sin(t)*2.5 + 3 + (r()-0.5)*0.4]);
+    }
+    for (let i=0; i<35; i++) {
+      const t = Math.PI * (i/34);
+      pts.push([Math.cos(t)*2.5 + 6.5 + (r()-0.5)*0.4,
+                -Math.sin(t)*2.5 + 4.5 + (r()-0.5)*0.4]);
+    }
+    return pts;
+  },
+  circles: () => {
+    const r = mulberry32(19);
+    const pts = [];
+    for (let i=0; i<45; i++) {
+      const a = r()*Math.PI*2, rad = 1.5 + (r()-0.5)*0.3;
+      pts.push([5+Math.cos(a)*rad, 5+Math.sin(a)*rad]);
+    }
+    for (let i=0; i<65; i++) {
+      const a = r()*Math.PI*2, rad = 3.2 + (r()-0.5)*0.3;
+      pts.push([5+Math.cos(a)*rad, 5+Math.sin(a)*rad]);
+    }
+    return pts;
+  }
+};
+
+/* ============================================================
+   UTILS
+   ============================================================ */
+function dist(a,b){ return Math.hypot(a[0]-b[0], a[1]-b[1]); }
+
+function kNearestDist(points, i, k) {
+  const ds = [];
+  for (let j=0; j<points.length; j++) {
+    if (j===i) continue;
+    ds.push(dist(points[i], points[j]));
+  }
+  ds.sort((a,b)=>a-b);
+  return ds[Math.min(k-1, ds.length-1)];
+}
+
+/* ============================================================
+   HDBSCAN (simplified, educational)
+   ============================================================ */
+function runHDBSCAN(points, minClusterSize, minSamples) {
+  const N = points.length;
+  const core = points.map((_,i)=> kNearestDist(points, i, minSamples));
+
+  // mutual reachability matrix
+  const mr = [];
+  for (let i=0; i<N; i++) {
+    mr[i] = new Float64Array(N);
+    for (let j=0; j<N; j++) {
+      mr[i][j] = Math.max(core[i], core[j], dist(points[i], points[j]));
+    }
+  }
+
+  // Prim's MST
+  const inTree = new Array(N).fill(false);
+  const key = new Array(N).fill(Infinity);
+  const parent = new Array(N).fill(-1);
+  key[0] = 0;
+  const edges = [];   // {u, v, w}
+
+  for (let iter=0; iter<N; iter++) {
+    let u = -1;
+    for (let i=0; i<N; i++) {
+      if (!inTree[i] && (u<0 || key[i] < key[u])) u = i;
+    }
+    inTree[u] = true;
+    if (parent[u] !== -1) edges.push({u, v: parent[u], w: key[u]});
+    for (let v=0; v<N; v++) {
+      if (!inTree[v] && mr[u][v] < key[v]) {
+        key[v] = mr[u][v];
+        parent[v] = u;
+      }
+    }
+  }
+
+  // Sort edges by weight descending (build tree from top)
+  edges.sort((a,b)=> b.w - a.w);
+
+  // --- Cluster tree construction (simplified) ---
+  // We build a Union-Find style merging process:
+  // At high distances, all points are separate; as distance decreases, components merge.
+  // Then we identify "cluster lifetimes" and pick stable ones.
+
+  // Build dendrogram: sort edges ascending (low->high) for standard single-linkage
+  const edgesAsc = edges.slice().sort((a,b)=> a.w - b.w);
+
+  // Union-find with component tracking
+  const uf = Array.from({length:N}, (_,i)=>i);
+  const compSize = new Array(N).fill(1);
+  const compMembers = Array.from({length:N}, (_,i)=>[i]);
+  function find(x){ while (uf[x]!==x) { uf[x]=uf[uf[x]]; x=uf[x]; } return x; }
+
+  // Cluster tree nodes: leaves = points, internal = merges
+  const nodes = [];
+  // We'll build a binary tree from the MST edges (single-linkage)
+  // Node id = index in `nodes`; leaves 0..N-1
+  for (let i=0; i<N; i++) nodes.push({members:[i], children:null, level:0, stab:0});
+
+  // Sort edges ascending, union
+  const compToNode = {};   // root -> node id
+  for (let i=0; i<N; i++) compToNode[i] = i;
+
+  for (const e of edgesAsc) {
+    const ru = find(e.u), rv = find(e.v);
+    if (ru === rv) continue;
+    const nu = compToNode[ru], nv = compToNode[rv];
+    const a = nodes[nu], b = nodes[nv];
+    const newMembers = a.members.concat(b.members);
+    const newNode = {
+      members: newMembers,
+      children: [nu, nv],
+      level: e.w,
+      stab: 0
+    };
+    nodes.push(newNode);
+    const nid = nodes.length - 1;
+    // union
+    uf[rv] = ru;
+    compSize[ru] = compSize[ru] + compSize[rv];
+    compToNode[ru] = nid;
+  }
+
+  const root = nodes.length - 1;
+
+  // --- Now extract clusters: "excess of mass" approach ---
+  // A node "dies" when its two children merge into it; its birth level = min child's level,
+  // its death level = node.level. Stability = sum over members of (1/birth - 1/death).
+  // (HDBSCAN's λ = 1/distance — we approximate with 1/(level+eps))
+
+  // We'll compute stability of every node that is "significant"
+  // (size >= minClusterSize).
+  // Then do a bottom-up "greedy": pick cluster if its stability > sum of children's stabilities,
+  // else recurse into children.
+
+  const EPS = 1e-9;
+
+  // Compute stability: for a node at level L, its lifetime is from parent's level to L
+  // (parent level >= L because we merge ascending).
+  // Here we approximate "birth level" as the minimum level where the node "exists as a cluster".
+  // Since our tree is a standard dendrogram, node n exists from its own level up to parent's level.
+
+  // We'll compute parent pointers
+  const parentOf = new Array(nodes.length).fill(-1);
+  nodes.forEach((nd, i) => {
+    if (nd.children) nd.children.forEach(c => parentOf[c] = i);
+  });
+
+  // Stability of node = (1/level - 1/parentLevel) * size   ... but careful with leaf level=0
+  // We'll treat leaf-level as "1/dist to nearest neighbor" via core distance.
+  // Simpler: stability = sum over its members of (1/birth_i - 1/death_i),
+  // where birth_i = min level at which member joins, death_i = node level.
+  // For educational purposes we approximate:
+  // stability(node) = size * (1/max(level, EPS) - 1/max(parentLevel, EPS))
+
+  nodes.forEach((nd, i) => {
+    const p = parentOf[i];
+    if (p === -1) { nd.stab = 0; return; }
+    const birth = Math.max(nd.level, EPS);
+    const death = Math.max(nodes[p].level, EPS);
+    if (death <= birth) { nd.stab = 0; return; }
+    nd.stab = nd.members.length * (1/birth - 1/death);
+  });
+
+  // --- Extract clusters ---
+  // Recursive: if node's stability > sum of children's selected stabilities → select node
+  // Otherwise select children (and recurse). Only consider nodes with size >= minClusterSize.
+
+  // First: mark which nodes are "cluster candidates"
+  function extract(nodeIdx) {
+    const nd = nodes[nodeIdx];
+    if (!nd.children) return { selected: [], stab: 0 };
+    if (nd.members.length < minClusterSize) {
+      return { selected: [], stab: 0 };
+    }
+    // recursively get children's best
+    const left = extract(nd.children[0]);
+    const right = extract(nd.children[1]);
+    const childSum = left.stab + right.stab;
+    if (nd.stab > childSum) {
+      return { selected: [nodeIdx], stab: nd.stab };
+    }
+    return {
+      selected: left.selected.concat(right.selected),
+      stab: childSum
+    };
+  }
+
+  const extracted = extract(root);
+  // Convert selected nodes to labels
+  const labels = new Array(N).fill(-1);
+  extracted.selected.forEach((nodeIdx, label) => {
+    for (const m of nodes[nodeIdx].members) labels[m] = label;
+  });
+
+  // --- Outlier score (GLOSH approximation) ---
+  // For each point: find the "smallest cluster" containing it that is stable / large enough.
+  // Then score = 1 - (clusterBirth / pointDeath)  ... simplified:
+  // Score higher for points in small clusters that appear late.
+  // Simple proxy: for each point, find the smallest level at which it joins a cluster
+  // of size >= minClusterSize, vs its nearest neighbor distance → high if it takes a large
+  // level to join.
+  const outlier = new Array(N).fill(0);
+  // For each point: distance to the smallest extracted cluster containing it.
+  // Use "1 - (min dist to a point in same cluster) / (min dist to any other cluster)".
+  // Simpler proxy: score = 1 - (1 / (1 + how isolated it is))
+  // Let's compute: for each point, find its closest neighbor distance among points in a
+  // different extracted cluster (or noise). If large → more outlier.
+  // Actually use: 1 - (max neighbor distance within same cluster) / (min dist to other)
+  for (let i=0; i<N; i++) {
+    let bestSame = Infinity;
+    let bestOther = Infinity;
+    for (let j=0; j<N; j++) {
+      if (j===i) continue;
+      const d = dist(points[i], points[j]);
+      if (labels[i] === labels[j] && labels[i] !== -1) {
+        if (d < bestSame) bestSame = d;
+      } else {
+        if (d < bestOther) bestOther = d;
+      }
+    }
+    if (labels[i] === -1) {
+      outlier[i] = 1.0;
+    } else if (bestSame === Infinity) {
+      outlier[i] = 0.8;
+    } else if (bestOther === Infinity) {
+      outlier[i] = 0.0;
+    } else {
+      outlier[i] = Math.max(0, Math.min(1, 1 - (bestSame / bestOther)));
+    }
+  }
+
+  return {
+    labels, outlier, core, edges, nodes, root,
+    clusterCount: extracted.selected.length,
+    extractedNodes: extracted.selected,
+    totalStability: extracted.stab,
+    minClusterSize, minSamples
+  };
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let state = {
+  points: [],
+  minClusterSize: 5,
+  minSamples: 5,
+  result: null,
+  showMST: 'on',
+  showCore: 'off',
+  hoverPoint: -1,
+  transform: null,
+};
+
+/* ============================================================
+   COLOR
+   ============================================================ */
+const CLUSTER_COLORS = ['#2563eb','#7c3aed','#0891b2','#059669','#d97706','#c026d3','#0d9488','#e11d48'];
+
+/* ============================================================
+   CANVAS / TRANSFORM
+   ============================================================ */
+const scatterCanvas = document.getElementById('scatter');
+const mstCanvas = document.getElementById('mst');
+const treeCanvas = document.getElementById('tree');
+const sctx = scatterCanvas.getContext('2d');
+const mctx = mstCanvas.getContext('2d');
+const tctx = treeCanvas.getContext('2d');
+const tooltip = document.getElementById('tooltip');
+
+function computeTransform(points, W, H, pad) {
+  const xs = points.map(p=>p[0]), ys = points.map(p=>p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const span = Math.max(maxX-minX, maxY-minY) || 1;
+  const cx = (minX+maxX)/2, cy = (minY+maxY)/2;
+  const scale = (Math.min(W,H) - 2*pad) / span;
+  return {
+    scale,
+    ox: W/2 - cx*scale,
+    oy: H/2 + cy*scale,
+    pad
+  };
+}
+function toScreen(pt, tf) {
+  return [tf.ox + pt[0]*tf.scale, tf.oy - pt[1]*tf.scale];
+}
+
+/* ============================================================
+   DRAW SCATTER (final clusters)
+   ============================================================ */
+function drawScatter() {
+  const W = scatterCanvas.width  = scatterCanvas.clientWidth  * devicePixelRatio;
+  const H = scatterCanvas.height = scatterCanvas.clientHeight * devicePixelRatio;
+  sctx.clearRect(0,0,W,H);
+
+  const pad = 40 * devicePixelRatio;
+  const tf = computeTransform(state.points, W, H, pad);
+  state.transform = tf;
+
+  const res = state.result;
+  const N = state.points.length;
+
+  // grid
+  sctx.strokeStyle = 'rgba(148,163,184,0.2)';
+  sctx.lineWidth = 1;
+  for (let x=0; x<W; x+=60*devicePixelRatio) {
+    sctx.beginPath(); sctx.moveTo(x,0); sctx.lineTo(x,H); sctx.stroke();
+  }
+  for (let y=0; y<H; y+=60*devicePixelRatio) {
+    sctx.beginPath(); sctx.moveTo(0,y); sctx.lineTo(W,y); sctx.stroke();
+  }
+
+  // MST edges (if on)
+  if (state.showMST === 'on') {
+    sctx.strokeStyle = 'rgba(14,116,144,0.32)';
+    sctx.lineWidth = 1.2 * devicePixelRatio;
+    for (const e of res.edges) {
+      const a = toScreen(state.points[e.u], tf);
+      const b = toScreen(state.points[e.v], tf);
+      sctx.beginPath();
+      sctx.moveTo(a[0], a[1]);
+      sctx.lineTo(b[0], b[1]);
+      sctx.stroke();
+    }
+  }
+
+  // core distances (if on)
+  if (state.showCore === 'on') {
+    sctx.strokeStyle = 'rgba(37,99,235,0.28)';
+    sctx.lineWidth = 1.2 * devicePixelRatio;
+    for (let i=0; i<N; i++) {
+      const p = toScreen(state.points[i], tf);
+      const r = res.core[i] * tf.scale;
+      sctx.beginPath();
+      sctx.arc(p[0], p[1], r, 0, Math.PI*2);
+      sctx.stroke();
+    }
+  }
+
+  // points
+  const r = 6 * devicePixelRatio;
+  for (let i=0; i<N; i++) {
+    const s = toScreen(state.points[i], tf);
+    const lbl = res.labels[i];
+    const isNoise = lbl === -1;
+
+    let fill;
+    if (isNoise) fill = '#dc2626';
+    else fill = CLUSTER_COLORS[lbl % CLUSTER_COLORS.length];
+
+    // hover ring
+    if (i === state.hoverPoint) {
+      sctx.beginPath();
+      sctx.arc(s[0], s[1], r*2.2, 0, Math.PI*2);
+      sctx.strokeStyle = '#d97706';
+      sctx.lineWidth = 2*devicePixelRatio;
+      sctx.stroke();
+    }
+
+    sctx.beginPath();
+    sctx.arc(s[0], s[1], r, 0, Math.PI*2);
+    sctx.fillStyle = fill;
+    sctx.fill();
+    sctx.strokeStyle = '#ffffff';
+    sctx.lineWidth = 1.5 * devicePixelRatio;
+    sctx.stroke();
+
+    // small dot for outlier score (color intensity)
+    if (!isNoise) {
+      const out = res.outlier[i];
+      if (out > 0.7) {
+        sctx.beginPath();
+        sctx.arc(s[0], s[1], r*0.4, 0, Math.PI*2);
+        sctx.fillStyle = 'rgba(217,119,6,0.9)';
+        sctx.fill();
+      }
+    }
+  }
+
+  // legend of clusters
+  const count = res.clusterCount;
+  // status handled elsewhere
+}
+
+/* ============================================================
+   DRAW MST PANEL (isolated view)
+   ============================================================ */
+function drawMST() {
+  const W = mstCanvas.width  = mstCanvas.clientWidth  * devicePixelRatio;
+  const H = mstCanvas.height = mstCanvas.clientHeight * devicePixelRatio;
+  mctx.clearRect(0,0,W,H);
+
+  const pad = 30 * devicePixelRatio;
+  const tf = computeTransform(state.points, W, H, pad);
+  const res = state.result;
+  const N = state.points.length;
+
+  // edges
+  for (const e of res.edges) {
+    const a = toScreen(state.points[e.u], tf);
+    const b = toScreen(state.points[e.v], tf);
+    // color by weight (denser = greener, sparser = red)
+    const maxW = Math.max(...res.edges.map(x=>x.w));
+    const t = Math.min(1, e.w / maxW);
+    const col = `rgba(${Math.round(56 + 199*t)}, ${Math.round(189 - 89*t)}, ${Math.round(248 - 175*t)}, 0.8)`;
+    mctx.strokeStyle = col;
+    mctx.lineWidth = (1 + 2*t) * devicePixelRatio;
+    mctx.beginPath();
+    mctx.moveTo(a[0], a[1]);
+    mctx.lineTo(b[0], b[1]);
+    mctx.stroke();
+
+    // midpoint weight label for a few
+    if (t > 0.5) {
+      const mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2;
+      mctx.fillStyle = '#475569';
+      mctx.font = `${9*devicePixelRatio}px monospace`;
+      mctx.textAlign='center';
+      mctx.fillText(e.w.toFixed(2), mx, my);
+    }
+  }
+
+  // points
+  for (let i=0; i<N; i++) {
+    const s = toScreen(state.points[i], tf);
+    mctx.beginPath();
+    mctx.arc(s[0], s[1], 4*devicePixelRatio, 0, Math.PI*2);
+    mctx.fillStyle = '#64748b';
+    mctx.fill();
+    mctx.strokeStyle = '#ffffff';
+    mctx.lineWidth = 1*devicePixelRatio;
+    mctx.stroke();
+  }
+}
+
+/* ============================================================
+   DRAW CLUSTER TREE
+   ============================================================ */
+function drawTree() {
+  const W = treeCanvas.width  = treeCanvas.clientWidth  * devicePixelRatio;
+  const H = treeCanvas.height = treeCanvas.clientHeight * devicePixelRatio;
+  tctx.clearRect(0,0,W,H);
+
+  const res = state.result;
+  const nodes = res.nodes;
+  const root = res.root;
+  if (!nodes || !nodes[root]) return;
+
+  const padL = 40*devicePixelRatio, padR = 20*devicePixelRatio;
+  const padT = 20*devicePixelRatio, padB = 30*devicePixelRatio;
+
+  // assign x positions by leaf order (in-order traversal)
+  let leafCounter = 0;
+  const xOf = new Array(nodes.length).fill(0);
+  function assignX(idx) {
+    const nd = nodes[idx];
+    if (!nd.children) {
+      xOf[idx] = leafCounter++;
+    } else {
+      assignX(nd.children[0]);
+      assignX(nd.children[1]);
+      xOf[idx] = (xOf[nd.children[0]] + xOf[nd.children[1]]) / 2;
+    }
+  }
+  assignX(root);
+
+  const numLeaves = leafCounter;
+  const maxLevel = Math.max(...nodes.map(n=>n.level)) || 1;
+
+  const xFor = x => padL + (x + 0.5) / numLeaves * (W - padL - padR);
+  const yFor = lvl => H - padB - (lvl / maxLevel) * (H - padT - padB);
+
+  // draw tree edges
+  tctx.lineWidth = 1.5 * devicePixelRatio;
+  function drawNode(idx) {
+    const nd = nodes[idx];
+    if (!nd.children) return;
+    const x = xFor(xOf[idx]);
+    const y = yFor(nd.level);
+    for (const c of nd.children) {
+      const cx = xFor(xOf[c]);
+      const cy = yFor(nodes[c].level);
+      // vertical
+      tctx.strokeStyle = 'rgba(37,99,235,0.72)';
+      tctx.beginPath();
+      tctx.moveTo(cx, cy);
+      tctx.lineTo(cx, y);
+      tctx.stroke();
+      // horizontal bar
+      tctx.beginPath();
+      tctx.moveTo(cx, y);
+      tctx.lineTo(x, y);
+      tctx.stroke();
+    }
+  }
+  for (let i=0; i<nodes.length; i++) drawNode(i);
+
+  // highlight extracted clusters
+  res.extractedNodes.forEach((idx, label) => {
+    const nd = nodes[idx];
+    const x = xFor(xOf[idx]);
+    const y = yFor(nd.level);
+    const col = CLUSTER_COLORS[label % CLUSTER_COLORS.length];
+    tctx.beginPath();
+    tctx.arc(x, y, 6*devicePixelRatio, 0, Math.PI*2);
+    tctx.fillStyle = col;
+    tctx.fill();
+    tctx.strokeStyle = '#ffffff';
+    tctx.lineWidth = 2*devicePixelRatio;
+    tctx.stroke();
+  });
+
+  // y-axis label
+  tctx.fillStyle = '#64748b';
+  tctx.font = `${10*devicePixelRatio}px monospace`;
+  tctx.textAlign='right'; tctx.textBaseline='middle';
+  for (let t=0; t<=4; t++) {
+    const v = (t/4)*maxLevel;
+    tctx.fillText(v.toFixed(2), padL-6*devicePixelRatio, yFor(v));
+  }
+  tctx.save();
+  tctx.translate(12*devicePixelRatio, H/2);
+  tctx.rotate(-Math.PI/2);
+  tctx.textAlign='center';
+  tctx.fillText('merge distance (lower = denser)', 0, 0);
+  tctx.restore();
+}
+
+/* ============================================================
+   STATUS
+   ============================================================ */
+function updateStatus() {
+  const res = state.result;
+  document.getElementById('stClusters').textContent = res.clusterCount;
+  document.getElementById('stNoise').textContent = res.labels.filter(l=>l===-1).length;
+  document.getElementById('stEdges').textContent = res.edges.length;
+  document.getElementById('stStab').textContent = res.totalStability.toFixed(2);
+}
+
+/* ============================================================
+   RECOMPUTE
+   ============================================================ */
+function recompute() {
+  state.result = runHDBSCAN(state.points, state.minClusterSize, state.minSamples);
+  draw();
+  updateStatus();
+  const res = state.result;
+  document.getElementById('stepBox').innerHTML =
+    `HDBSCAN found <b>${res.clusterCount} cluster(s)</b>. ` +
+    `Noise points: <b style="color:var(--noise)">${res.labels.filter(l=>l===-1).length}</b>. ` +
+    `Adjust <code>min_cluster_size</code> / <code>min_samples</code> to see effects.`;
+  const datasetNotes = {
+    blobs: 'Three similarly dense groups. Compare the MST links and branch lengths in the condensed tree.',
+    vary: 'Density changes from group to group. HDBSCAN can select stable groups across different densities without a single eps radius.',
+    moons: 'Curved groups show why density-connected clusters need not be round.',
+    circles: 'Concentric rings show another non-convex shape; compare which groups persist as min_samples changes.',
+  };
+  document.getElementById('datasetInsight').textContent=datasetNotes[document.getElementById('dataset').value];
+}
+
+/* ============================================================
+   DRAW ALL
+   ============================================================ */
+function draw() {
+  drawScatter();
+  drawMST();
+  drawTree();
+}
+
+/* ============================================================
+   CONTROLS
+   ============================================================ */
+document.getElementById('minClusterSize').oninput = (e) => {
+  state.minClusterSize = parseInt(e.target.value);
+  document.getElementById('mcsVal').textContent = state.minClusterSize;
+  recompute();
+};
+document.getElementById('minSamples').oninput = (e) => {
+  state.minSamples = parseInt(e.target.value);
+  document.getElementById('msVal').textContent = state.minSamples;
+  recompute();
+};
+document.getElementById('dataset').onchange = (e) => {
+  state.points = DATASETS[e.target.value]();
+  recompute();
+};
+document.getElementById('showMST').onchange = (e) => {
+  state.showMST = e.target.value;
+  draw();
+};
+document.getElementById('showCore').onchange = (e) => {
+  state.showCore = e.target.value;
+  draw();
+};
+
+/* ============================================================
+   HOVER on scatter
+   ============================================================ */
+scatterCanvas.addEventListener('mousemove', (e) => {
+  const rect = scatterCanvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * devicePixelRatio;
+  const my = (e.clientY - rect.top) * devicePixelRatio;
+  const tf = state.transform;
+  if (!tf) return;
+  let found = -1;
+  for (let i=0; i<state.points.length; i++) {
+    const s = toScreen(state.points[i], tf);
+    if (Math.hypot(s[0]-mx, s[1]-my) < 14*devicePixelRatio) { found = i; break; }
+  }
+  if (found !== state.hoverPoint) {
+    state.hoverPoint = found;
+    drawScatter();
+  }
+  if (found >= 0) {
+    const res = state.result;
+    const lbl = res.labels[found];
+    const out = res.outlier[found];
+    tooltip.style.display = 'block';
+    tooltip.style.left = (e.clientX + 12) + 'px';
+    tooltip.style.top = (e.clientY + 12) + 'px';
+    tooltip.innerHTML =
+      `Point ${found}<br>` +
+      `Cluster: ${lbl === -1 ? '<b style="color:var(--noise)">NOISE</b>' : lbl}<br>` +
+      `Outlier score: ${out.toFixed(2)}<br>` +
+      `Core dist: ${res.core[found].toFixed(2)}`;
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+scatterCanvas.addEventListener('mouseleave', () => {
+  state.hoverPoint = -1;
+  tooltip.style.display = 'none';
+  drawScatter();
+});
+
+window.addEventListener('resize', () => { draw(); });
+
+/* ============================================================
+   INIT
+   ============================================================ */
+state.points = DATASETS.blobs();
+recompute();
+</script>
+</body>
+</html>

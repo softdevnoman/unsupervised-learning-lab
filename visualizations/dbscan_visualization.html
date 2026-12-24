@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>DBSCAN — Interactive Tutorial</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --text: #172033;
+    --muted: #5b677a;
+    --accent: #2563eb;
+    --accent2: #7c3aed;
+    --core: #047857;
+    --border: #d97706;
+    --noise: #dc2626;
+    --border-c: #dbe3ee;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 24px 32px 8px;
+    border-bottom: 1px solid var(--border-c);
+  }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 16px;
+    padding: 16px 32px 32px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1150px) { .layout { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border-c);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(15,23,42,.045);
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  canvas { display: block; width: 100%; }
+  #main { height: 500px; cursor: crosshair; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  button {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border-c);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:hover { background: #e8efff; border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: #1d4ed8; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid rgba(37,99,235,.28); outline-offset: 2px; }
+
+  select {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border-c);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  label { font-size: 14px; color: var(--muted); }
+
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  .status {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  .status div {
+    background: var(--panel2);
+    padding: 8px 10px;
+    border-radius: 8px;
+  }
+  .status b {
+    color: var(--accent);
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .status span { font-size: 15px; font-family: monospace; }
+
+  .explain { font-size: 14px; color: var(--muted); }
+  .explain b { color: var(--text); }
+  .step-box {
+    background: var(--panel2);
+    border-left: 3px solid var(--accent);
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .concept-box {
+    background: var(--panel2);
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .concept-box h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: var(--accent);
+  }
+  .concept-box code {
+    background: #eef2ff;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    color: var(--accent2);
+  }
+
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: #ffffff;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--text);
+    z-index: 100;
+    display: none;
+    white-space: normal;
+    max-width: 260px;
+    box-shadow: 0 8px 24px rgba(15,23,42,.16);
+  }
+  header { max-width: 1600px; margin: 0 auto; padding: 28px 32px 18px; }
+  header h1 { font-size: clamp(24px, 4vw, 36px); }
+  .learning-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; max-width:1536px; margin:18px auto 0; padding:0 32px; }
+  .learning-grid .card h2 { text-transform:none; font-size:16px; }
+  .learning-grid p { margin:0; color:var(--muted); font-size:14px; }
+  .learning-grid .story { color:var(--text); background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:12px; }
+  .lesson-note { color:var(--muted); font-size:12px; }
+  #densityChart { height:210px; }
+  .chart-legend { display:flex; flex-wrap:wrap; gap:12px; color:var(--muted); font-size:12px; }
+  .chart-legend span { display:inline-flex; align-items:center; gap:6px; }
+  .chart-dot { width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .chart-line { width:16px; height:0; border-top:2px dashed #dc2626; display:inline-block; }
+  @media(max-width:700px) {
+    header { padding:20px 16px 14px; }
+    .learning-grid { grid-template-columns:1fr; padding:0 16px; }
+    .layout { padding:16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="lesson-note" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:var(--core)">A visual, hands-on lesson</div>
+  <h1>🌊 DBSCAN — Density-Based Clustering (Interactive)</h1>
+  <p>Adjust eps & minPts. Watch core / border / noise points appear. Step through the algorithm.</p>
+</header>
+
+<section class="learning-grid" aria-label="DBSCAN lesson overview">
+  <article class="card">
+    <h2>DBSCAN in one minute</h2>
+    <p>DBSCAN groups nearby points when enough points are packed together. It can discover curved or irregularly shaped clusters and mark isolated observations as noise—without choosing the number of clusters first.</p>
+  </article>
+  <article class="card">
+    <h2>Real-world picture: delivery pickup hotspots</h2>
+    <p class="story">Imagine map dots for food-delivery pickups. A busy downtown pocket may be a <b>core area</b>; a pickup near its edge may be a <b>border point</b>; a lone pickup far from other busy areas may be <b>noise</b>. Here, the points are a teaching simulation, not real GPS data.</p>
+  </article>
+</section>
+
+<div class="layout">
+
+  <!-- ============ LEFT: CANVAS ============ -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <h2>Points & Clusters</h2>
+      <canvas id="main"></canvas>
+      <div class="legend" id="legend">
+        <span><span class="dot" style="background:var(--core)"></span>Core point</span>
+        <span><span class="dot" style="background:var(--border)"></span>Border point</span>
+        <span><span class="dot" style="background:var(--noise)"></span>Noise</span>
+        <span><span class="dot" style="background:#2563eb"></span>Cluster A</span>
+        <span><span class="dot" style="background:#7c3aed"></span>Cluster B</span>
+        <span><span class="dot" style="background:#0891b2"></span>Cluster C</span>
+      </div>
+      <p class="lesson-note">Hover a dot to inspect its neighborhood. The dashed circle is the current <b>eps radius</b>; change the dataset to compare compact groups, curved shapes, and outliers.</p>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>Neighborhood-size chart</h2>
+      <canvas id="densityChart" tabindex="0" role="img" aria-label="Interactive histogram of point neighborhood sizes. Click a bar to highlight points with that many neighbors."></canvas>
+      <div class="chart-legend">
+        <span><i class="chart-dot" style="background:#94a3b8"></i>Below minPts</span>
+        <span><i class="chart-dot" style="background:var(--core)"></i>Core threshold met</span>
+        <span><i class="chart-dot" style="background:#d97706"></i>Selected neighborhood size</span>
+        <span><i class="chart-line"></i>minPts threshold</span>
+      </div>
+      <p class="lesson-note">Each bar counts points with that many observations in their eps-neighborhood, including themselves. The vertical line marks <b>minPts</b>; click a bar to highlight matching points in the scatter plot.</p>
+    </div>
+
+    <div class="card">
+      <h2>Algorithm step</h2>
+      <div class="explain" id="algoExplain">
+        Adjust parameters on the right, then press <b>▶ Run</b> or <b>Step</b> to watch DBSCAN work.
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RIGHT: CONTROLS ============ -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <h2>Parameters</h2>
+
+      <div class="controls">
+        <label for="eps">eps (radius): <b id="epsVal">1.2</b></label>
+      </div>
+      <input type="range" id="eps" min="0.3" max="3.0" step="0.05" value="1.2" />
+
+      <div class="controls" style="margin-top:12px;">
+        <label for="minPts">minPts: <b id="minPtsVal">4</b></label>
+      </div>
+      <input type="range" id="minPts" min="2" max="12" step="1" value="4" />
+      <p class="lesson-note" id="parameterHint" aria-live="polite"></p>
+
+      <div class="controls" style="margin-top:12px;">
+        <label for="dataset">Dataset:</label>
+        <select id="dataset">
+          <option value="blobs">3 Blobs</option>
+          <option value="moons">Two Moons</option>
+          <option value="circles">Concentric Circles</option>
+          <option value="aniso">Stretched Clusters</option>
+          <option value="noise">With Outliers</option>
+        </select>
+      </div>
+
+      <div class="controls">
+        <label for="showEps">Show eps circles:</label>
+        <select id="showEps">
+          <option value="hover">On hover</option>
+          <option value="all">All points</option>
+          <option value="core">Core points only</option>
+          <option value="off">Off</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>Run / Step</h2>
+      <div class="controls">
+        <button id="btnReset">⟲ Reset</button>
+        <button id="btnStep">▶ Step</button>
+        <button id="btnRun" class="primary">▶▶ Run</button>
+      </div>
+
+      <div class="status">
+        <div><b>Clusters found</b><span id="stClusters">—</span></div>
+        <div><b>Core points</b><span id="stCore">—</span></div>
+        <div><b>Border points</b><span id="stBorder">—</span></div>
+        <div><b>Noise points</b><span id="stNoise">—</span></div>
+        <div><b>Current step</b><span id="stStep">—</span></div>
+        <div><b>Processing</b><span id="stProc">—</span></div>
+      </div>
+
+      <div class="step-box" id="stepBox">
+        Press <b>Step</b> to watch DBSCAN process one point at a time.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Key concepts</h2>
+
+      <div class="concept-box">
+        <h3>ε (eps) — neighborhood radius</h3>
+        For each point, look at all points within distance <code>eps</code>. This defines its "neighborhood".
+      </div>
+
+      <div class="concept-box">
+        <h3>minPts — density threshold</h3>
+        A point is <b style="color:var(--core)">core</b> if its eps-neighborhood contains <code>≥ minPts</code> points (including itself).
+      </div>
+
+      <div class="concept-box">
+        <h3>Three types of points</h3>
+        <b style="color:var(--core)">Core</b>: has ≥ minPts neighbors in eps-radius.<br>
+        <b style="color:var(--border)">Border</b>: not core, but within eps of a core.<br>
+        <b style="color:var(--noise)">Noise</b>: neither.
+      </div>
+
+      <div class="concept-box">
+        <h3>How clusters form</h3>
+        1. Pick an unvisited point.<br>
+        2. If it's a core point → start a new cluster.<br>
+        3. Add all reachable points (density-connected).<br>
+        4. Repeat until all points are visited.<br>
+        Points never reached → <b style="color:var(--noise)">noise</b>.
+      </div>
+
+      <div class="concept-box">
+        <h3>Why it works on non-convex shapes</h3>
+        DBSCAN grows clusters by <b>connectivity</b>, not distance to a center. So two moons 🌙🌙 or rings ◎ can be separated — K-Means can't do this.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+/* ============================================================
+   DATASETS
+   ============================================================ */
+const DATASETS = {
+  blobs: () => {
+    const pts = [];
+    const centers = [[2,2],[8,3],[5,7]];
+    let seed = 42;
+    function rand() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    for (let c=0; c<3; c++) {
+      for (let i=0; i<20; i++) {
+        const a = rand()*Math.PI*2, r = rand()*0.8;
+        pts.push([centers[c][0]+Math.cos(a)*r, centers[c][1]+Math.sin(a)*r]);
+      }
+    }
+    return pts;
+  },
+  moons: () => {
+    const pts = [];
+    let seed = 7;
+    function rand() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    // upper moon
+    for (let i=0; i<35; i++) {
+      const t = Math.PI * (i/34);
+      pts.push([Math.cos(t)*2.5 + 4 + (rand()-0.5)*0.4, Math.sin(t)*2.5 + 3 + (rand()-0.5)*0.4]);
+    }
+    // lower moon (shifted)
+    for (let i=0; i<35; i++) {
+      const t = Math.PI * (i/34);
+      pts.push([Math.cos(t)*2.5 + 6.5 + (rand()-0.5)*0.4, -Math.sin(t)*2.5 + 4.5 + (rand()-0.5)*0.4]);
+    }
+    return pts;
+  },
+  circles: () => {
+    const pts = [];
+    let seed = 11;
+    function rand() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    for (let i=0; i<50; i++) {
+      const a = rand()*Math.PI*2, r = 1.5 + (rand()-0.5)*0.3;
+      pts.push([5+Math.cos(a)*r, 5+Math.sin(a)*r]);
+    }
+    for (let i=0; i<70; i++) {
+      const a = rand()*Math.PI*2, r = 3.2 + (rand()-0.5)*0.3;
+      pts.push([5+Math.cos(a)*r, 5+Math.sin(a)*r]);
+    }
+    return pts;
+  },
+  aniso: () => {
+    const pts = [];
+    let seed = 19;
+    function rand() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    for (let i=0; i<30; i++) {
+      const t = (rand()-0.5)*4;
+      pts.push([2 + t*1.5, 3 + t*0.5 + (rand()-0.5)*0.3]);
+    }
+    for (let i=0; i<30; i++) {
+      const t = (rand()-0.5)*4;
+      pts.push([7 + t*1.5, 6 + t*0.5 + (rand()-0.5)*0.3]);
+    }
+    return pts;
+  },
+  noise: () => {
+    const base = DATASETS.blobs();
+    // add outliers
+    base.push([0.5, 9], [9.5, 9.5], [1, 0.2], [9.8, 0.8], [5, 9.5], [0.2, 5]);
+    return base;
+  }
+};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let state = {
+  points: [],
+  eps: 1.2,
+  minPts: 4,
+  clusters: [],         // per-point cluster label (-1 = noise, -2 = unvisited)
+  pointType: [],        // 'core' | 'border' | 'noise' | 'unvisited'
+  algorithmState: null, // for step-through
+  currentStep: 0,
+  totalSteps: 0,
+  showEpsMode: 'hover',
+  hoverPoint: -1,
+  neighborhoodCounts: [],
+  selectedNeighborhoodCount: -1,
+  animating: false,
+  animTimer: null,
+};
+
+/* ============================================================
+   DISTANCE
+   ============================================================ */
+function dist(a, b) {
+  return Math.hypot(a[0]-b[0], a[1]-b[1]);
+}
+
+/* ============================================================
+   NEIGHBORS
+   ============================================================ */
+function neighbors(idx, eps) {
+  const p = state.points[idx];
+  const out = [];
+  for (let i=0; i<state.points.length; i++) {
+    if (i === idx) continue;
+    if (dist(p, state.points[i]) <= eps) out.push(i);
+  }
+  return out;
+}
+
+/* ============================================================
+   DBSCAN (step-by-step generator)
+   Returns list of actions that can be replayed
+   ============================================================ */
+function* dbscanSteps(pts, eps, minPts) {
+  const N = pts.length;
+  const visited = new Array(N).fill(false);
+  const clusterOf = new Array(N).fill(-2); // -2 unvisited, -1 noise, >=0 cluster id
+  const pointType = new Array(N).fill('unvisited');
+  let clusterCount = 0;
+
+  // Pre-compute neighbors for each point
+  const nbrs = pts.map((p, i) => {
+    const out = [];
+    for (let j=0; j<N; j++) {
+      if (i !== j && dist(p, pts[j]) <= eps) out.push(j);
+    }
+    return out;
+  });
+
+  densityCanvas.addEventListener('click', (e) => {
+    const rect = densityCanvas.getBoundingClientRect();
+    const padL = 38;
+    const maxNeighbors = Math.max(state.minPts, ...state.neighborhoodCounts);
+    const plotW = rect.width - padL - 16;
+    const count = Math.floor((e.clientX - rect.left - padL) / plotW * (maxNeighbors + 1));
+    if (count < 0 || count > maxNeighbors) return;
+    state.selectedNeighborhoodCount = state.selectedNeighborhoodCount === count ? -1 : count;
+    drawDensityChart();
+    draw();
+  });
+  densityCanvas.addEventListener('mousemove', (e) => {
+    const rect = densityCanvas.getBoundingClientRect();
+    const padL = 38;
+    const maxNeighbors = Math.max(state.minPts, ...state.neighborhoodCounts);
+    const count = Math.floor((e.clientX - rect.left - padL) / (rect.width - padL - 16) * (maxNeighbors + 1));
+    if (count < 0 || count > maxNeighbors) {
+      tooltip.style.display = 'none';
+      return;
+    }
+    const matches = state.neighborhoodCounts.filter(value => value === count).length;
+    tooltip.style.display = 'block';
+    tooltip.style.left = `${e.clientX + 12}px`;
+    tooltip.style.top = `${e.clientY + 12}px`;
+    tooltip.textContent = `${count} point(s) in neighborhood: ${matches} matching observations`;
+  });
+  densityCanvas.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+  densityCanvas.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Enter') return;
+    e.preventDefault();
+    const maxNeighbors = Math.max(state.minPts, ...state.neighborhoodCounts);
+    const next = e.key === 'Enter'
+      ? (state.selectedNeighborhoodCount < 0 ? 0 : -1)
+      : Math.max(0, Math.min(maxNeighbors,
+        (state.selectedNeighborhoodCount < 0 ? 0 : state.selectedNeighborhoodCount) + (e.key === 'ArrowRight' ? 1 : -1)));
+    state.selectedNeighborhoodCount = next;
+    drawDensityChart();
+    draw();
+  });
+
+  yield {
+    action: 'init',
+    message: 'Initialized. Starting DBSCAN with eps=' + eps.toFixed(2) + ', minPts=' + minPts,
+    clusterOf: clusterOf.slice(),
+    pointType: pointType.slice(),
+    clusterCount: 0,
+    highlight: -1,
+    currentNeighbors: [],
+  };
+
+  for (let i=0; i<N; i++) {
+    if (visited[i]) continue;
+
+    visited[i] = true;
+    const n = nbrs[i];
+    const neighborCount = n.length + 1; // include self
+
+    yield {
+      action: 'visit',
+      message: `Visit point ${i}. Its eps-neighborhood has ${neighborCount} point(s) (including itself).`,
+      clusterOf: clusterOf.slice(),
+      pointType: pointType.slice(),
+      clusterCount,
+      highlight: i,
+      currentNeighbors: n.slice(),
+    };
+
+    if (neighborCount < minPts) {
+      // Not a core point. Could be noise or border later.
+      if (clusterOf[i] === -2) {
+        clusterOf[i] = -1;
+        pointType[i] = 'noise';
+      }
+      yield {
+        action: 'noise',
+        message: `Point ${i} has fewer than minPts=${minPts} neighbors → temporarily marked as NOISE.`,
+        clusterOf: clusterOf.slice(),
+        pointType: pointType.slice(),
+        clusterCount,
+        highlight: i,
+        currentNeighbors: n.slice(),
+      };
+    } else {
+      // Core point → start new cluster
+      const cid = clusterCount++;
+      clusterOf[i] = cid;
+      pointType[i] = 'core';
+
+      yield {
+        action: 'core',
+        message: `Point ${i} has ≥ minPts neighbors → CORE point. Start new cluster ${cid}.`,
+        clusterOf: clusterOf.slice(),
+        pointType: pointType.slice(),
+        clusterCount,
+        highlight: i,
+        currentNeighbors: n.slice(),
+      };
+
+      // Expand cluster: BFS over neighbors
+      const queue = n.slice();
+      const visitedInCluster = new Set([i]);
+
+      while (queue.length > 0) {
+        const j = queue.shift();
+        if (!visited[j]) {
+          visited[j] = true;
+          const nj = nbrs[j];
+          const njCount = nj.length + 1;
+
+          if (njCount >= minPts) {
+            // j is core, add its neighbors
+            pointType[j] = 'core';
+            yield {
+              action: 'expandCore',
+              message: `Point ${j} is also CORE (${njCount} neighbors) → add its neighbors to cluster ${cid}.`,
+              clusterOf: clusterOf.slice(),
+              pointType: pointType.slice(),
+              clusterCount,
+              highlight: j,
+              currentNeighbors: nj.slice(),
+            };
+            for (const k of nj) {
+              if (!visitedInCluster.has(k) && clusterOf[k] === -2) {
+                queue.push(k);
+              }
+            }
+          } else {
+            pointType[j] = 'border';
+            yield {
+              action: 'border',
+              message: `Point ${j} is a BORDER point (${njCount} neighbors < minPts) — not core, but reachable from cluster ${cid}.`,
+              clusterOf: clusterOf.slice(),
+              pointType: pointType.slice(),
+              clusterCount,
+              highlight: j,
+              currentNeighbors: nj.slice(),
+            };
+          }
+        }
+        if (clusterOf[j] === -2 || clusterOf[j] === -1) {
+          clusterOf[j] = cid;
+        }
+        visitedInCluster.add(j);
+
+        yield {
+          action: 'addToCluster',
+          message: `Point ${j} added to cluster ${cid}.`,
+          clusterOf: clusterOf.slice(),
+          pointType: pointType.slice(),
+          clusterCount,
+          highlight: j,
+          currentNeighbors: [],
+        };
+      }
+
+      yield {
+        action: 'clusterDone',
+        message: `Cluster ${cid} complete. ${clusterOf.filter(c=>c===cid).length} points in cluster.`,
+        clusterOf: clusterOf.slice(),
+        pointType: pointType.slice(),
+        clusterCount,
+        highlight: -1,
+        currentNeighbors: [],
+      };
+    }
+  }
+
+  yield {
+    action: 'done',
+    message: `DBSCAN finished. Found ${clusterCount} cluster(s).`,
+    clusterOf: clusterOf.slice(),
+    pointType: pointType.slice(),
+    clusterCount,
+    highlight: -1,
+    currentNeighbors: [],
+  };
+}
+
+/* ============================================================
+   FULL DBSCAN (for instant run / label computation)
+   ============================================================ */
+function runDBSCANFull() {
+  const N = state.points.length;
+  const visited = new Array(N).fill(false);
+  const clusterOf = new Array(N).fill(-2);
+  const pointType = new Array(N).fill('unvisited');
+  let clusterCount = 0;
+
+  const nbrs = state.points.map((p, i) => {
+    const out = [];
+    for (let j=0; j<N; j++) {
+      if (i !== j && dist(p, state.points[j]) <= state.eps) out.push(j);
+    }
+    return out;
+  });
+
+  for (let i=0; i<N; i++) {
+    if (visited[i]) continue;
+    visited[i] = true;
+    if (nbrs[i].length + 1 < state.minPts) {
+      if (clusterOf[i] === -2) {
+        clusterOf[i] = -1;
+        pointType[i] = 'noise';
+      }
+      continue;
+    }
+    const cid = clusterCount++;
+    clusterOf[i] = cid;
+    pointType[i] = 'core';
+    const queue = nbrs[i].slice();
+    while (queue.length) {
+      const j = queue.shift();
+      if (!visited[j]) {
+        visited[j] = true;
+        if (nbrs[j].length + 1 >= state.minPts) {
+          pointType[j] = 'core';
+          for (const k of nbrs[j]) if (!visited[k]) queue.push(k);
+        } else {
+          pointType[j] = 'border';
+        }
+      }
+      if (clusterOf[j] === -2 || clusterOf[j] === -1) clusterOf[j] = cid;
+    }
+  }
+  return { clusterOf, pointType, clusterCount };
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+const canvas = document.getElementById('main');
+const ctx = canvas.getContext('2d');
+const densityCanvas = document.getElementById('densityChart');
+const densityCtx = densityCanvas.getContext('2d');
+const tooltip = document.getElementById('tooltip');
+
+const CLUSTER_COLORS = ['#2563eb','#7c3aed','#0891b2','#059669','#d97706','#c026d3','#0d9488','#e11d48'];
+
+function calculateNeighborhoodCounts() {
+  state.neighborhoodCounts = state.points.map((point, i) =>
+    state.points.reduce((count, other, j) =>
+      count + (dist(point, other) <= state.eps ? 1 : 0), 0)
+  );
+}
+
+function drawDensityChart() {
+  const W = densityCanvas.width = densityCanvas.clientWidth * devicePixelRatio;
+  const H = densityCanvas.height = densityCanvas.clientHeight * devicePixelRatio;
+  densityCtx.clearRect(0, 0, W, H);
+
+  const padL = 38 * devicePixelRatio, padR = 16 * devicePixelRatio;
+  const padT = 14 * devicePixelRatio, padB = 34 * devicePixelRatio;
+  const maxNeighbors = Math.max(state.minPts, ...state.neighborhoodCounts);
+  const bins = new Array(maxNeighbors + 1).fill(0);
+  for (const count of state.neighborhoodCounts) bins[count]++;
+  const maxBin = Math.max(1, ...bins);
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const xFor = count => padL + (count / (maxNeighbors + 1)) * plotW;
+  const yFor = count => H - padB - (count / maxBin) * plotH;
+  const barW = plotW / bins.length;
+
+  densityCtx.font = `${10 * devicePixelRatio}px system-ui`;
+  densityCtx.textAlign = 'right';
+  densityCtx.textBaseline = 'middle';
+  densityCtx.strokeStyle = 'rgba(148,163,184,.22)';
+  densityCtx.fillStyle = '#64748b';
+  for (let tick = 0; tick <= 4; tick++) {
+    const value = Math.round(maxBin * tick / 4);
+    const y = yFor(value);
+    densityCtx.beginPath();
+    densityCtx.moveTo(padL, y);
+    densityCtx.lineTo(W - padR, y);
+    densityCtx.stroke();
+    densityCtx.fillText(String(value), padL - 6 * devicePixelRatio, y);
+  }
+
+  bins.forEach((value, count) => {
+    const x = xFor(count);
+    const y = yFor(value);
+    densityCtx.fillStyle = count === state.selectedNeighborhoodCount
+      ? '#d97706'
+      : count >= state.minPts ? '#059669' : '#94a3b8';
+    densityCtx.fillRect(x + 1, y, Math.max(1, barW - 2), H - padB - y);
+  });
+
+  const thresholdX = xFor(state.minPts - 0.5);
+  densityCtx.setLineDash([5 * devicePixelRatio, 4 * devicePixelRatio]);
+  densityCtx.strokeStyle = '#dc2626';
+  densityCtx.lineWidth = 2 * devicePixelRatio;
+  densityCtx.beginPath();
+  densityCtx.moveTo(thresholdX, padT);
+  densityCtx.lineTo(thresholdX, H - padB);
+  densityCtx.stroke();
+  densityCtx.setLineDash([]);
+
+  densityCtx.fillStyle = '#475569';
+  densityCtx.textAlign = 'center';
+  densityCtx.textBaseline = 'top';
+  const labelStep = Math.max(1, Math.ceil(maxNeighbors / 10));
+  for (let count = 0; count <= maxNeighbors; count += labelStep) {
+    densityCtx.fillText(String(count), xFor(count) + barW / 2, H - padB + 5 * devicePixelRatio);
+  }
+  densityCtx.textAlign = 'left';
+  densityCtx.fillStyle = '#dc2626';
+  densityCtx.fillText(`minPts ${state.minPts}`, Math.min(thresholdX + 5 * devicePixelRatio, W - 70 * devicePixelRatio), padT);
+}
+
+let transform = { sx: 1, sy: 1, ox: 0, oy: 0, pad: 40 };
+
+function computeTransform() {
+  const W = canvas.width = canvas.clientWidth * devicePixelRatio;
+  const H = canvas.height = canvas.clientHeight * devicePixelRatio;
+  const pad = 40 * devicePixelRatio;
+
+  const xs = state.points.map(p=>p[0]);
+  const ys = state.points.map(p=>p[1]);
+  let minX = Math.min(...xs), maxX = Math.max(...xs);
+  let minY = Math.min(...ys), maxY = Math.max(...ys);
+  const spanX = maxX - minX || 1, spanY = maxY - minY || 1;
+  const span = Math.max(spanX, spanY);
+  const cx = (minX+maxX)/2, cy = (minY+maxY)/2;
+
+  const sx = (W - 2*pad) / span;
+  const sy = (H - 2*pad) / span;
+  transform = {
+    sx, sy,
+    ox: (W - 2*pad) / 2 - cx*sx + pad,
+    oy: (H - 2*pad) / 2 - cy*sy + pad,
+    pad
+  };
+}
+function worldToScreen(x, y) {
+  return [x*transform.sx + transform.ox, canvas.height - (y*transform.sy + transform.oy) + 2*transform.pad - canvas.height + 2*transform.pad - transform.pad*2 + canvas.height - transform.pad*2];
+}
+// Simpler, correct version:
+function w2s(x, y) {
+  return [transform.ox + x*transform.sx, canvas.height - (transform.oy + y*transform.sy)];
+}
+
+function draw() {
+  computeTransform();
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // grid
+  ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+  ctx.lineWidth = 1;
+  for (let x=0; x<W; x+=50*devicePixelRatio) {
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke();
+  }
+  for (let y=0; y<H; y+=50*devicePixelRatio) {
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+
+  const epsPix = state.eps * transform.sx;
+
+  // eps circles
+  if (state.showEpsMode !== 'off') {
+    state.points.forEach((p, i) => {
+      let show = false;
+      if (state.showEpsMode === 'all') show = true;
+      else if (state.showEpsMode === 'core' && state.pointType[i] === 'core') show = true;
+      else if (state.showEpsMode === 'hover' && i === state.hoverPoint) show = true;
+      if (!show) return;
+      const [sx, sy] = w2s(p[0], p[1]);
+      ctx.beginPath();
+      ctx.arc(sx, sy, epsPix, 0, Math.PI*2);
+      ctx.strokeStyle = 'rgba(37,99,235,0.4)';
+      ctx.lineWidth = 1.5*devicePixelRatio;
+      ctx.setLineDash([4*devicePixelRatio, 4*devicePixelRatio]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    });
+  }
+
+  // draw points
+  const r = 5 * devicePixelRatio;
+  state.points.forEach((p, i) => {
+    const [sx, sy] = w2s(p[0], p[1]);
+    const cid = state.clusterOf[i];
+    const t = state.pointType[i];
+
+    let fill, border, borderW = 2;
+    if (t === 'unvisited') {
+      fill = '#64748b'; border = '#94a3b8'; borderW = 1.5;
+    } else if (t === 'noise') {
+      fill = '#dc2626'; border = '#991b1b'; borderW = 2;
+    } else {
+      fill = CLUSTER_COLORS[cid % CLUSTER_COLORS.length];
+      border = t === 'core' ? '#ffffff' : '#334155';
+      borderW = t === 'core' ? 2.5 : 1.5;
+    }
+
+    // highlight current point
+    if (i === state.algorithmState?.highlight) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, r*2.2, 0, Math.PI*2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2*devicePixelRatio;
+      ctx.setLineDash([3*devicePixelRatio, 3*devicePixelRatio]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (state.neighborhoodCounts[i] === state.selectedNeighborhoodCount) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, r * 1.8, 0, Math.PI * 2);
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2 * devicePixelRatio;
+      ctx.stroke();
+    }
+
+    // draw
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI*2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = borderW * devicePixelRatio;
+    ctx.stroke();
+  });
+
+  // draw neighbor links for current highlight
+  if (state.algorithmState?.highlight >= 0 && state.algorithmState.currentNeighbors?.length) {
+    const ci = state.algorithmState.highlight;
+    const [cx, cy] = w2s(state.points[ci][0], state.points[ci][1]);
+    ctx.strokeStyle = 'rgba(37,99,235,0.6)';
+    ctx.lineWidth = 1.2 * devicePixelRatio;
+    for (const j of state.algorithmState.currentNeighbors) {
+      const [nx, ny] = w2s(state.points[j][0], state.points[j][1]);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(nx, ny);
+      ctx.stroke();
+    }
+  }
+}
+
+/* ============================================================
+   UPDATE STATUS
+   ============================================================ */
+function updateStatus() {
+  const core = state.pointType.filter(t=>t==='core').length;
+  const border = state.pointType.filter(t=>t==='border').length;
+  const noise = state.pointType.filter(t=>t==='noise').length;
+  const clusters = new Set(state.clusterOf.filter(c=>c>=0)).size;
+
+  document.getElementById('stClusters').textContent = clusters;
+  document.getElementById('stCore').textContent = core;
+  document.getElementById('stBorder').textContent = border;
+  document.getElementById('stNoise').textContent = noise;
+  document.getElementById('stStep').textContent = state.currentStep;
+}
+
+/* ============================================================
+   RESET
+   ============================================================ */
+function reset() {
+  stopAnimation();
+  calculateNeighborhoodCounts();
+  state.clusters = new Array(state.points.length).fill(-2);
+  state.pointType = new Array(state.points.length).fill('unvisited');
+  state.clusterOf = new Array(state.points.length).fill(-2);
+  state.algorithmState = null;
+  state.currentStep = 0;
+  state.hoverPoint = -1;
+
+  // run full DBSCAN to get labels
+  const res = runDBSCANFull();
+  state.clusterOf = res.clusterOf;
+  state.pointType = res.pointType;
+  state.clusters = res.clusterOf;
+
+  // prepare steps for animation
+  state.gen = dbscanSteps(state.points, state.eps, state.minPts);
+
+  document.getElementById('stepBox').textContent = 'Press Step to start, or Run to auto-play.';
+  document.getElementById('algoExplain').innerHTML =
+    'With <b>eps=' + state.eps.toFixed(2) + '</b>, <b>minPts=' + state.minPts + '</b>: ' +
+    `DBSCAN finds <b>${res.clusterCount} cluster(s)</b>. ` +
+    '<span style="color:var(--core)">Core points</span> = ' + res.pointType.filter(t=>t==='core').length +
+    ', <span style="color:var(--warn)">border</span> = ' + res.pointType.filter(t=>t==='border').length +
+    ', <span style="color:var(--noise)">noise</span> = ' + res.pointType.filter(t=>t==='noise').length + '.';
+  const coreCount = state.neighborhoodCounts.filter(count => count >= state.minPts).length;
+  document.getElementById('parameterHint').textContent =
+    `${coreCount} of ${state.points.length} points meet minPts=${state.minPts} at eps=${state.eps.toFixed(2)}. ` +
+    'Increase eps to include more nearby points; increase minPts to require denser neighborhoods.';
+
+  draw();
+  drawDensityChart();
+  updateStatus();
+}
+
+/* ============================================================
+   STEP / RUN ANIMATION
+   ============================================================ */
+function stepOnce() {
+  if (!state.gen) return false;
+  const next = state.gen.next();
+  if (next.done) return false;
+  const s = next.value;
+
+  state.clusterOf = s.clusterOf;
+  state.pointType = s.pointType;
+  state.algorithmState = s;
+  state.currentStep++;
+  document.getElementById('stepBox').textContent = s.message;
+  draw();
+  updateStatus();
+  return true;
+}
+
+function stopAnimation() {
+  state.animating = false;
+  if (state.animTimer) {
+    clearInterval(state.animTimer);
+    state.animTimer = null;
+  }
+  document.getElementById('btnRun').textContent = '▶▶ Run';
+}
+
+function runAll() {
+  if (state.animating) { stopAnimation(); return; }
+  // If already finished, restart
+  if (!state.gen || state.gen.next && state.currentStep === 0) {
+    state.gen = dbscanSteps(state.points, state.eps, state.minPts);
+  }
+  state.animating = true;
+  document.getElementById('btnRun').textContent = '⏸ Pause';
+  state.animTimer = setInterval(() => {
+    if (!stepOnce()) {
+      stopAnimation();
+    }
+  }, 500);
+}
+
+/* ============================================================
+   EVENT LISTENERS
+   ============================================================ */
+document.getElementById('btnReset').onclick = reset;
+document.getElementById('btnStep').onclick = () => { stopAnimation(); stepOnce(); };
+document.getElementById('btnRun').onclick = runAll;
+
+document.getElementById('eps').oninput = (e) => {
+  state.eps = parseFloat(e.target.value);
+  document.getElementById('epsVal').textContent = state.eps.toFixed(2);
+  reset();
+};
+document.getElementById('minPts').oninput = (e) => {
+  state.minPts = parseInt(e.target.value);
+  document.getElementById('minPtsVal').textContent = state.minPts;
+  reset();
+};
+document.getElementById('dataset').onchange = (e) => {
+  state.points = DATASETS[e.target.value]();
+  reset();
+};
+document.getElementById('showEps').onchange = (e) => {
+  state.showEpsMode = e.target.value;
+  draw();
+};
+
+// hover
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * devicePixelRatio;
+  const my = (e.clientY - rect.top) * devicePixelRatio;
+  let found = -1;
+  for (let i=0; i<state.points.length; i++) {
+    const [sx, sy] = w2s(state.points[i][0], state.points[i][1]);
+    if (Math.hypot(sx-mx, sy-my) < 12*devicePixelRatio) { found = i; break; }
+  }
+  if (found !== state.hoverPoint) {
+    state.hoverPoint = found;
+    if (state.showEpsMode === 'hover') draw();
+  }
+  if (found >= 0) {
+    const t = state.pointType[found];
+    const c = state.clusterOf[found];
+    const label = t === 'unvisited' ? 'unvisited' : t + (c >= 0 ? ' (cluster ' + c + ')' : '');
+    tooltip.style.display = 'block';
+    tooltip.style.left = (e.clientX + 12) + 'px';
+    tooltip.style.top = (e.clientY + 12) + 'px';
+    tooltip.textContent = `Point ${found} — ${label}; ${state.neighborhoodCounts[found]} point(s) in its eps neighborhood`;
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+canvas.addEventListener('mouseleave', () => {
+  state.hoverPoint = -1;
+  tooltip.style.display = 'none';
+  if (state.showEpsMode === 'hover') draw();
+});
+
+// resize
+window.addEventListener('resize', () => { draw(); });
+
+/* ============================================================
+   INIT
+   ============================================================ */
+state.points = DATASETS.blobs();
+reset();
+</script>
+</body>
+</html>

@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Hierarchical Clustering — Interactive Tutorial</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --text: #172033;
+    --muted: #5b677a;
+    --accent: #2563eb;
+    --accent2: #7c3aed;
+    --good: #047857;
+    --warn: #b45309;
+    --border: #dbe3ee;
+  }
+  header { max-width:1500px; margin:0 auto; padding:28px 32px 18px; }
+  header h1 { font-size:clamp(24px,4vw,36px); }
+  .learning-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; max-width:1436px; margin:18px auto 0; padding:0 32px; }
+  .learning-grid .card h2 { text-transform:none; font-size:16px; }
+  .learning-grid p { margin:0; color:var(--muted); font-size:14px; }
+  .learning-grid .story { color:var(--text); background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:12px; }
+  .lesson-note { color:var(--muted); font-size:12px; }
+  .dataset-insight { background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; border-radius:8px; padding:10px 12px; font-size:13px; margin:6px 0 12px; }
+  @media(max-width:700px) {
+    header { padding:20px 16px 14px; }
+    .learning-grid { grid-template-columns:1fr; padding:0 16px; }
+    .layout { padding:16px; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 24px 32px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 16px;
+    padding: 16px 32px 32px;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(15,23,42,.045);
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  canvas { display: block; width: 100%; }
+  #scatter { height: 380px; }
+  #dendro  { height: 320px; cursor:ns-resize; touch-action:none; }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  button {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:hover { background: #e8efff; border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: #1d4ed8; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid rgba(37,99,235,.28); outline-offset: 2px; }
+
+  select {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  label { font-size: 14px; color: var(--muted); }
+
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+
+  .status {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  .status div {
+    background: var(--panel2);
+    padding: 8px 10px;
+    border-radius: 8px;
+  }
+  .status b { color: var(--accent); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .status span { font-size: 15px; font-family: monospace; }
+
+  .explain {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .explain b { color: var(--text); }
+  .step-box {
+    background: var(--panel2);
+    border-left: 3px solid var(--accent);
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: #eef2ff;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--text);
+    z-index: 100;
+    display: none;
+    color:var(--text);
+    box-shadow:0 8px 24px rgba(15,23,42,.16);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="lesson-note" style="text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:var(--good)">A visual, hands-on lesson</div>
+  <h1>🌳 Hierarchical Clustering — Interactive Tutorial</h1>
+  <p>Step through the merges, watch the dendrogram build, drag the cut line to choose K.</p>
+</header>
+
+<section class="learning-grid" aria-label="Hierarchical clustering lesson overview">
+  <article class="card">
+    <h2>Hierarchical clustering in plain language</h2>
+    <p>Start with every item alone, repeatedly join the closest groups, then choose where to cut the resulting tree. Unlike a one-shot clustering, the dendrogram lets you inspect several possible cluster counts from the same merge history.</p>
+  </article>
+  <article class="card">
+    <h2>Real-world picture: grouping neighborhoods</h2>
+    <p class="story">Imagine each dot summarizes a neighborhood by two measurements, such as average commute time and weekly delivery volume. Similar neighborhoods join first; the linkage rule changes how “similar groups” are compared. The plotted points are a small teaching example.</p>
+  </article>
+</section>
+
+<div class="layout">
+
+  <!-- ================= LEFT: VISUALS ================= -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <h2>1. Points (clusters update live)</h2>
+      <canvas id="scatter"></canvas>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Dendrogram (merge tree)</h2>
+      <canvas id="dendro"></canvas>
+      <div class="explain" style="margin-top:8px;">
+        Each <b>horizontal bar</b> = one merge at that height.
+        The <b style="color:var(--accent2)">purple dashed line</b> = cut height. Click or drag vertically on the dendrogram to move it.
+        Number of vertical branches crossing it = number of clusters <b>K</b>.
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= RIGHT: CONTROLS ================= -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <h2>Controls</h2>
+
+      <div class="controls">
+        <button id="btnReset">⟲ Reset</button>
+        <button id="btnPrev">◀ Prev merge</button>
+        <button id="btnNext" class="primary">Next merge ▶</button>
+        <button id="btnPlay">▶ Play</button>
+        <button id="btnAll">⏭ Finish</button>
+      </div>
+
+      <div class="controls">
+        <label for="linkage">Linkage:</label>
+        <select id="linkage">
+          <option value="ward">Ward (default)</option>
+          <option value="single">Single</option>
+          <option value="complete">Complete</option>
+          <option value="average">Average</option>
+        </select>
+      </div>
+      <div class="dataset-insight" id="linkageHint">Ward linkage favors compact groups by minimizing the increase in within-cluster variance.</div>
+
+      <div class="controls">
+        <label for="cut">Cut height: <b id="cutVal">6.0</b></label>
+        <input type="range" id="cut" min="0" max="12" step="0.1" value="6" />
+      </div>
+
+      <div class="controls">
+        <label for="cutMode">Color clusters by:</label>
+        <select id="cutMode">
+          <option value="step">Current merge step</option>
+          <option value="cut">Cut height (dragged line)</option>
+        </select>
+      </div>
+
+      <div class="status">
+        <div><b>Step</b><span id="stStep">0 / 17</span></div>
+        <div><b>Clusters (K)</b><span id="stK">18</span></div>
+        <div><b>Last merge</b><span id="stMerge">—</span></div>
+        <div><b>Merge height</b><span id="stHeight">—</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>What's happening</h2>
+      <div class="explain">
+        <b>Agglomerative clustering</b> works bottom-up:
+        <ol style="padding-left:18px; margin:8px 0;">
+          <li>Start: every point is its own cluster.</li>
+          <li>Find the <b>closest pair</b> of clusters (using the linkage rule).</li>
+          <li><b>Merge</b> them into one cluster.</li>
+          <li>Repeat until only one cluster remains.</li>
+        </ol>
+        The <b>dendrogram</b> records every merge: the height of a merge
+        is the distance at which the two clusters joined. Cutting the tree
+        at any height gives you a clustering for that K — one dendrogram,
+        <b>all K values</b>.
+      </div>
+      <div class="step-box" id="stepBox">
+        Press <b>Next merge</b> to begin.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+/* ============================================================
+   DATA  (18 points, 3 natural blobs)
+   ============================================================ */
+const POINTS = [
+  // blob 1 (bottom-left)
+  [1.2,1.0],[1.8,1.4],[2.2,0.9],[1.5,2.0],[2.5,1.8],
+  // blob 2 (top-middle)
+  [5.0,5.2],[5.6,4.8],[6.2,5.5],[5.3,6.0],[6.0,5.0],
+  // blob 3 (right)
+  [9.0,2.0],[9.6,2.5],[8.8,2.8],[9.5,1.5],[8.5,1.8],[9.8,2.0],
+  [10.2,2.6],[8.9,2.2]
+];
+const N = POINTS.length;
+
+/* ============================================================
+   DISTANCE & LINKAGE
+   ============================================================ */
+function euclid(a, b) {
+  return Math.hypot(a[0]-b[0], a[1]-b[1]);
+}
+
+function pairwiseDist(method) {
+  // returns function dist(clusterA, clusterB) where cluster = array of point indices
+  if (method === 'single')   return (A,B) => Math.min(...A.map(i=>Math.min(...B.map(j=>euclid(POINTS[i],POINTS[j])))));
+  if (method === 'complete') return (A,B) => Math.max(...A.map(i=>Math.max(...B.map(j=>euclid(POINTS[i],POINTS[j])))));
+  if (method === 'average')  {
+    return (A,B) => {
+      let s=0,c=0;
+      for(const i of A) for(const j of B){ s+=euclid(POINTS[i],POINTS[j]); c++; }
+      return s/c;
+    };
+  }
+  // ward: sqrt of increase in within-cluster variance (Lance-Williams form)
+  return (A,B) => {
+    const nA=A.length, nB=B.length;
+    const cA=[A.reduce((s,i)=>s+POINTS[i][0],0)/nA, A.reduce((s,i)=>s+POINTS[i][1],0)/nA];
+    const cB=[B.reduce((s,i)=>s+POINTS[i][0],0)/nB, B.reduce((s,i)=>s+POINTS[i][1],0)/nB];
+    const d = Math.hypot(cA[0]-cB[0], cA[1]-cB[1]);
+    return Math.sqrt((2*nA*nB/(nA+nB))) * d;
+  };
+}
+
+/* ============================================================
+   BUILD FULL MERGE HISTORY (list of merges)
+   Each merge: {a, b, height, clusterA_ids, clusterB_ids}
+   We also keep the evolving cluster list to draw the dendrogram.
+   ============================================================ */
+function buildMerges(method) {
+  const dist = pairwiseDist(method);
+  // clusters: {id, members:[pointIdx], x:meanX, y:meanY, height}
+  let clusters = POINTS.map((p,i)=>({
+    id: i, members:[i], x:p[0], y:p[1], height:0
+  }));
+  const merges = [];   // full history for dendrogram + stepping
+  let nextId = N;
+
+  while (clusters.length > 1) {
+    // find closest pair
+    let best = {d: Infinity, i:-1, j:-1};
+    for (let i=0;i<clusters.length;i++)
+      for (let j=i+1;j<clusters.length;j++) {
+        const d = dist(clusters[i].members, clusters[j].members);
+        if (d < best.d) best = {d, i, j};
+      }
+    const A = clusters[best.i], B = clusters[best.j];
+    const newCluster = {
+      id: nextId++,
+      members: A.members.concat(B.members),
+      x: (A.x*A.members.length + B.x*B.members.length)/(A.members.length+B.members.length),
+      y: (A.y*A.members.length + B.y*B.members.length)/(A.members.length+B.members.length),
+      height: best.d,
+      left: A, right: B,
+      size: A.members.length + B.members.length
+    };
+    merges.push({
+      a: A, b: B, height: best.d, merged: newCluster
+    });
+    // remove B, replace A
+    clusters = clusters.filter((_,k)=> k!==best.i && k!==best.j);
+    clusters.push(newCluster);
+  }
+  return merges;
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let state = {
+  method: 'ward',
+  merges: [],
+  step: -1,              // -1 = no merges done
+  cutHeight: 6.0,
+  draggingCut: false,
+  colorMode: 'step',
+  playing: false,
+  playTimer: null,
+};
+
+function rebuild() {
+  state.merges = buildMerges(state.method);
+  state.step = -1;
+  updateLinkageHint();
+  // reset cut slider max to actual max merge height
+  const maxH = state.merges[state.merges.length-1].height;
+  const cut = document.getElementById('cut');
+  cut.max = (maxH*1.1).toFixed(1);
+  cut.value = Math.min(state.cutHeight, maxH * 1.1).toFixed(1);
+  state.cutHeight = parseFloat(cut.value);
+  document.getElementById('cutVal').textContent = state.cutHeight.toFixed(1);
+  draw();
+  updateStatus();
+}
+
+function updateLinkageHint() {
+  const hints = {
+    ward: 'Ward joins the pair that causes the smallest increase in within-cluster variance; it often favors compact, balanced groups.',
+    single: 'Single linkage compares each group using its closest pair of members; it can trace elongated shapes, but points may create chaining.',
+    complete: 'Complete linkage compares groups using their farthest member pair; it tends to keep clusters compact and can split stretched shapes.',
+    average: 'Average linkage uses the average distance across pairs of members; it is a middle ground between single and complete linkage.',
+  };
+  document.getElementById('linkageHint').textContent = hints[state.method];
+}
+
+/* ============================================================
+   CURRENT CLUSTERS at a given step
+   Returns array of {id, members:[pointIdx]}
+   ============================================================ */
+function clustersAtStep(step) {
+  // start: each point own cluster
+  let clusters = POINTS.map((p,i)=>({id:i, members:[i]}));
+  for (let s=0; s<=step; s++) {
+    const m = state.merges[s];
+    // find clusters matching m.a.members and m.b.members
+    const idA = clusters.findIndex(c => setsEqual(c.members, m.a.members));
+    const idB = clusters.findIndex(c => setsEqual(c.members, m.b.members));
+    if (idA>=0 && idB>=0) {
+      const merged = {id: 1000+s, members: clusters[idA].members.concat(clusters[idB].members)};
+      clusters = clusters.filter((_,k)=>k!==idA && k!==idB);
+      clusters.push(merged);
+    }
+  }
+  return clusters;
+}
+
+function clustersAtCut(height) {
+  let clusters = POINTS.map((p,i)=>({id:i, members:[i]}));
+  for (const m of state.merges) {
+    if (m.height > height) break;
+    const idA = clusters.findIndex(c => setsEqual(c.members, m.a.members));
+    const idB = clusters.findIndex(c => setsEqual(c.members, m.b.members));
+    if (idA>=0 && idB>=0) {
+      const merged = {id: m.merged.id, members: clusters[idA].members.concat(clusters[idB].members)};
+      clusters = clusters.filter((_,k)=>k!==idA && k!==idB);
+      clusters.push(merged);
+    }
+  }
+  return clusters;
+}
+
+function setsEqual(a,b) {
+  if (a.length!==b.length) return false;
+  const sa = new Set(a);
+  return b.every(x=>sa.has(x));
+}
+
+/* ============================================================
+   COLORS
+   ============================================================ */
+const COLORS = ['#2563eb','#7c3aed','#0891b2','#059669','#d97706','#c026d3',
+                '#0d9488','#e11d48','#4f46e5','#0284c7','#65a30d','#9333ea',
+                '#0f766e','#ea580c','#be123c','#4338ca','#0e7490','#a21caf'];
+
+function labelMap(clusters) {
+  const map = new Array(N).fill(-1);
+  clusters.forEach((c, idx) => {
+    c.members.forEach(m => map[m] = idx);
+  });
+  return map;
+}
+
+/* ============================================================
+   DRAW SCATTER
+   ============================================================ */
+const scatterCanvas = document.getElementById('scatter');
+const sctx = scatterCanvas.getContext('2d');
+
+function drawScatter() {
+  const W = scatterCanvas.width  = scatterCanvas.clientWidth  * devicePixelRatio;
+  const H = scatterCanvas.height = scatterCanvas.clientHeight * devicePixelRatio;
+  sctx.scale(1,1);
+  sctx.clearRect(0,0,W,H);
+
+  const pad = 40*devicePixelRatio;
+  const xs = POINTS.map(p=>p[0]), ys = POINTS.map(p=>p[1]);
+  const minX = Math.min(...xs)-1, maxX = Math.max(...xs)+1;
+  const minY = Math.min(...ys)-1, maxY = Math.max(...ys)+1;
+
+  const sx = x => pad + (x-minX)/(maxX-minX)*(W-2*pad);
+  const sy = y => H - pad - (y-minY)/(maxY-minY)*(H-2*pad);
+
+  // grid
+  sctx.strokeStyle = 'rgba(148,163,184,0.22)';
+  sctx.lineWidth = 1;
+  for (let g=0; g<=10; g++) {
+    sctx.beginPath();
+    sctx.moveTo(pad, pad + g*(H-2*pad)/10);
+    sctx.lineTo(W-pad, pad + g*(H-2*pad)/10);
+    sctx.stroke();
+    sctx.beginPath();
+    sctx.moveTo(pad + g*(W-2*pad)/10, pad);
+    sctx.lineTo(pad + g*(W-2*pad)/10, H-pad);
+    sctx.stroke();
+  }
+
+  // decide clusters to show
+  let clusters;
+  if (state.colorMode === 'cut') {
+    clusters = clustersAtCut(state.cutHeight);
+  } else {
+    clusters = clustersAtStep(state.step);
+  }
+  const labels = labelMap(clusters);
+
+  // draw points
+  const r = 9*devicePixelRatio;
+  POINTS.forEach((p,i) => {
+    const x = sx(p[0]), y = sy(p[1]);
+    const col = COLORS[labels[i] % COLORS.length];
+    sctx.beginPath();
+    sctx.arc(x,y,r,0,Math.PI*2);
+    sctx.fillStyle = col;
+    sctx.fill();
+    sctx.lineWidth = 2*devicePixelRatio;
+    sctx.strokeStyle = '#ffffff';
+    sctx.stroke();
+    // index
+    sctx.fillStyle = '#ffffff';
+    sctx.font = `bold ${10*devicePixelRatio}px monospace`;
+    sctx.textAlign='center'; sctx.textBaseline='middle';
+    sctx.fillText(i, x, y);
+  });
+
+  // legend
+  const leg = document.getElementById('legend');
+  leg.innerHTML = clusters.map((c,i)=>{
+    const col = COLORS[i % COLORS.length];
+    return `<span><span class="dot" style="background:${col}"></span>Cluster ${i+1} (${c.members.length})</span>`;
+  }).join('');
+
+  // return clusters count for status
+  return clusters.length;
+}
+
+/* ============================================================
+   DRAW DENDROGRAM (partial, up to state.step)
+   ============================================================ */
+const dendroCanvas = document.getElementById('dendro');
+const dctx = dendroCanvas.getContext('2d');
+
+function drawDendrogram() {
+  const W = dendroCanvas.width  = dendroCanvas.clientWidth  * devicePixelRatio;
+  const H = dendroCanvas.height = dendroCanvas.clientHeight * devicePixelRatio;
+  dctx.clearRect(0,0,W,H);
+
+  const padL = 50*devicePixelRatio;
+  const padR = 20*devicePixelRatio;
+  const padT = 20*devicePixelRatio;
+  const padB = 30*devicePixelRatio;
+
+  const maxH = Math.max(0.001, ...state.merges.map(m=>m.height)) * 1.1;
+  const yFor = h => H - padB - (h/maxH)*(H - padT - padB);
+  const xForLeaf = i => padL + (i + 0.5)/N * (W - padL - padR);
+
+  // active clusters & their x-positions (mean of leaf positions)
+  const active = new Map();   // id -> {x, height}
+  POINTS.forEach((_,i)=> active.set(i, {x: xForLeaf(i), height: 0}));
+
+  // merge nodes registry
+  const drawn = [];
+  for (let s=0; s<=state.step; s++) {
+    const m = state.merges[s];
+    // find x positions by matching members
+    let posA, posB;
+    for (const [id, info] of active.entries()) {
+      // we stored members mapping via merges - need to look up
+      // easier: recompute by matching members from cluster info
+    }
+    // We'll just track via members lists instead:
+    break;
+  }
+
+  // ===== Simpler: replay merges using members lists =====
+  const clusters = []; // {members, x, height}
+  POINTS.forEach((_,i)=> clusters.push({members:[i], x: xForLeaf(i), height:0}));
+
+  const drawnMerges = [];
+  for (let s=0; s<=state.step; s++) {
+    const m = state.merges[s];
+    const idA = clusters.findIndex(c=>setsEqual(c.members, m.a.members));
+    const idB = clusters.findIndex(c=>setsEqual(c.members, m.b.members));
+    if (idA<0||idB<0) break;
+    const A = clusters[idA], B = clusters[idB];
+    const h = m.height;
+    drawnMerges.push({
+      ax:A.x, bx:B.x, ha:A.height, hb:B.height, h
+    });
+    const merged = {
+      members: A.members.concat(B.members),
+      x: (A.x* A.members.length + B.x*B.members.length)/(A.members.length+B.members.length),
+      height: h
+    };
+    clusters.splice(Math.max(idA,idB),1);
+    clusters.splice(Math.min(idA,idB),1);
+    clusters.push(merged);
+  }
+
+  // axes
+  dctx.strokeStyle = 'rgba(100,116,139,0.45)';
+  dctx.lineWidth = 1*devicePixelRatio;
+  dctx.beginPath();
+  dctx.moveTo(padL, padT);
+  dctx.lineTo(padL, H - padB);
+  dctx.lineTo(W - padR, H - padB);
+  dctx.stroke();
+
+  // y-axis ticks
+  dctx.fillStyle = '#64748b';
+  dctx.font = `${11*devicePixelRatio}px monospace`;
+  dctx.textAlign='right'; dctx.textBaseline='middle';
+  const ticks = 5;
+  for (let t=0; t<=ticks; t++) {
+    const h = (t/ticks)*maxH;
+    const y = yFor(h);
+    dctx.fillText(h.toFixed(1), padL - 6*devicePixelRatio, y);
+    dctx.strokeStyle='rgba(148,163,184,0.2)';
+    dctx.beginPath();
+    dctx.moveTo(padL, y);
+    dctx.lineTo(W-padR, y);
+    dctx.stroke();
+  }
+
+  // leaf labels
+  dctx.fillStyle = '#64748b';
+  dctx.textAlign='center'; dctx.textBaseline='top';
+  dctx.font = `${10*devicePixelRatio}px monospace`;
+  POINTS.forEach((_,i)=>{
+    dctx.fillText(i, xForLeaf(i), H - padB + 4*devicePixelRatio);
+  });
+
+  // draw merge bars
+  dctx.strokeStyle = '#2563eb';
+  dctx.lineWidth = 2*devicePixelRatio;
+  drawnMerges.forEach(mm => {
+    // vertical left
+    dctx.beginPath();
+    dctx.moveTo(mm.ax, yFor(mm.ha));
+    dctx.lineTo(mm.ax, yFor(mm.h));
+    dctx.stroke();
+    // vertical right
+    dctx.beginPath();
+    dctx.moveTo(mm.bx, yFor(mm.hb));
+    dctx.lineTo(mm.bx, yFor(mm.h));
+    dctx.stroke();
+    // horizontal bar
+    dctx.beginPath();
+    dctx.moveTo(mm.ax, yFor(mm.h));
+    dctx.lineTo(mm.bx, yFor(mm.h));
+    dctx.stroke();
+  });
+
+  // cut line
+  const cy = yFor(state.cutHeight);
+  dctx.setLineDash([6*devicePixelRatio, 4*devicePixelRatio]);
+  dctx.strokeStyle = '#7c3aed';
+  dctx.lineWidth = 2*devicePixelRatio;
+  dctx.beginPath();
+  dctx.moveTo(padL, cy);
+  dctx.lineTo(W-padR, cy);
+  dctx.stroke();
+  dctx.setLineDash([]);
+
+  // label on cut line
+  dctx.fillStyle = '#7c3aed';
+  dctx.textAlign='left'; dctx.textBaseline='bottom';
+  dctx.font = `bold ${11*devicePixelRatio}px monospace`;
+  dctx.fillText(`cut = ${state.cutHeight.toFixed(1)}`, padL+8*devicePixelRatio, cy-4*devicePixelRatio);
+}
+
+/* ============================================================
+   STATUS UPDATE
+   ============================================================ */
+function updateStatus() {
+  const stepEl = document.getElementById('stStep');
+  const kEl = document.getElementById('stK');
+  const mergeEl = document.getElementById('stMerge');
+  const hEl = document.getElementById('stHeight');
+  const box = document.getElementById('stepBox');
+
+  const totalSteps = state.merges.length;
+  stepEl.textContent = `${Math.max(0, state.step+1)} / ${totalSteps}`;
+
+  const clusters = state.colorMode==='cut'
+    ? clustersAtCut(state.cutHeight)
+    : clustersAtStep(state.step);
+  kEl.textContent = clusters.length;
+
+  if (state.step < 0) {
+    mergeEl.textContent = '—';
+    hEl.textContent = '—';
+    box.innerHTML = 'Press <b>Next merge</b> to begin. Every point starts as its own cluster.';
+  } else {
+    const m = state.merges[state.step];
+    const aIds = m.a.members.join(',');
+    const bIds = m.b.members.join(',');
+    mergeEl.textContent = `{${aIds}} + {${bIds}}`;
+    hEl.textContent = m.height.toFixed(2);
+    box.innerHTML = `Merge step ${state.step+1}: clusters <b>{${aIds}}</b> and <b>{${bIds}}</b> were the closest pair (distance <b>${m.height.toFixed(2)}</b>) and are now one cluster.`;
+  }
+}
+
+/* ============================================================
+   DRAW EVERYTHING
+   ============================================================ */
+function draw() {
+  drawScatter();
+  drawDendrogram();
+  updateStatus();
+}
+
+/* ============================================================
+   CONTROLS
+   ============================================================ */
+function nextStep() {
+  if (state.step < state.merges.length - 1) {
+    state.step++;
+    draw();
+  }
+}
+function prevStep() {
+  if (state.step > -1) {
+    state.step--;
+    draw();
+  }
+}
+function reset() {
+  stopPlay();
+  state.step = -1;
+  draw();
+}
+function finishAll() {
+  stopPlay();
+  state.step = state.merges.length - 1;
+  draw();
+}
+function play() {
+  if (state.playing) { stopPlay(); return; }
+  state.playing = true;
+  document.getElementById('btnPlay').textContent = '⏸ Pause';
+  state.playTimer = setInterval(() => {
+    if (state.step >= state.merges.length - 1) { stopPlay(); return; }
+    state.step++;
+    draw();
+  }, 900);
+}
+function stopPlay() {
+  state.playing = false;
+  document.getElementById('btnPlay').textContent = '▶ Play';
+  if (state.playTimer) { clearInterval(state.playTimer); state.playTimer=null; }
+}
+
+document.getElementById('btnNext').onclick = () => { stopPlay(); nextStep(); };
+document.getElementById('btnPrev').onclick = () => { stopPlay(); prevStep(); };
+document.getElementById('btnReset').onclick = reset;
+document.getElementById('btnAll').onclick = finishAll;
+document.getElementById('btnPlay').onclick = play;
+
+document.getElementById('linkage').onchange = (e) => {
+  state.method = e.target.value;
+  rebuild();
+};
+document.getElementById('cut').oninput = (e) => {
+  state.cutHeight = parseFloat(e.target.value);
+  document.getElementById('cutVal').textContent = state.cutHeight.toFixed(1);
+  draw();
+};
+function updateCutFromPointer(e) {
+  const rect = dendroCanvas.getBoundingClientRect();
+  const padT = 20, padB = 30;
+  const maxH = Math.max(0.001, ...state.merges.map(m => m.height)) * 1.1;
+  const y = e.clientY - rect.top;
+  const fraction = Math.max(0, Math.min(1, (rect.height - padB - y) / (rect.height - padT - padB)));
+  const cut = document.getElementById('cut');
+  cut.value = (fraction * maxH).toFixed(1);
+  state.cutHeight = parseFloat(cut.value);
+  document.getElementById('cutVal').textContent = state.cutHeight.toFixed(1);
+  draw();
+}
+dendroCanvas.addEventListener('pointerdown', (e) => {
+  state.draggingCut = true;
+  dendroCanvas.setPointerCapture(e.pointerId);
+  updateCutFromPointer(e);
+});
+dendroCanvas.addEventListener('pointermove', (e) => {
+  if (state.draggingCut) updateCutFromPointer(e);
+});
+dendroCanvas.addEventListener('pointerup', () => { state.draggingCut = false; });
+dendroCanvas.addEventListener('pointercancel', () => { state.draggingCut = false; });
+document.getElementById('cutMode').onchange = (e) => {
+  state.colorMode = e.target.value;
+  draw();
+};
+
+/* ============================================================
+   TOOLTIP on scatter hover (shows point info)
+   ============================================================ */
+const tooltip = document.getElementById('tooltip');
+scatterCanvas.addEventListener('mousemove', (e) => {
+  const rect = scatterCanvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  // figure out which point (approximate with same transforms)
+  const W = scatterCanvas.clientWidth, H = scatterCanvas.clientHeight;
+  const pad = 40;
+  const xs = POINTS.map(p=>p[0]), ys = POINTS.map(p=>p[1]);
+  const minX = Math.min(...xs)-1, maxX = Math.max(...xs)+1;
+  const minY = Math.min(...ys)-1, maxY = Math.max(...ys)+1;
+  const sx = x => pad + (x-minX)/(maxX-minX)*(W-2*pad);
+  const sy = y => H - pad - (y-minY)/(maxY-minY)*(H-2*pad);
+  let hit = -1;
+  POINTS.forEach((p,i)=>{
+    if (Math.hypot(sx(p[0])-mx, sy(p[1])-my) < 12) hit = i;
+  });
+  if (hit>=0) {
+    tooltip.style.display = 'block';
+    tooltip.style.left = (e.clientX+12)+'px';
+    tooltip.style.top  = (e.clientY+12)+'px';
+    tooltip.textContent = `Point ${hit} — (${POINTS[hit][0]}, ${POINTS[hit][1]})`;
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+scatterCanvas.addEventListener('mouseleave', ()=> tooltip.style.display='none');
+
+/* ============================================================
+   RESIZE
+   ============================================================ */
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(draw, 150);
+});
+
+/* ============================================================
+   GO
+   ============================================================ */
+rebuild();
+</script>
+</body>
+</html>

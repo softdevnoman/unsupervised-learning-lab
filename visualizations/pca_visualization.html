@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>PCA — Interactive Tutorial</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel2: #f1f5f9;
+    --text: #172033;
+    --muted: #5b677a;
+    --accent: #2563eb;
+    --accent2: #7c3aed;
+    --good: #047857;
+    --warn: #b45309;
+    --border: #dbe3ee;
+    --data: #0e7490;
+    --pc1: #2563eb;
+    --pc2: #7c3aed;
+    --pc3: #d97706;
+    --projection: #059669;
+    --mean: #e11d48;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 24px 32px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 16px;
+    padding: 16px 32px 32px;
+    max-width: 1700px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1200px) { .layout { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(15,23,42,.045);
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  canvas { display: block; width: 100%; }
+  #main  { height: 440px; cursor: crosshair; }
+  #proj  { height: 220px; }
+  #scree { height: 240px; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+  button {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:hover { background: #e8efff; border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: #1d4ed8; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid rgba(37,99,235,.28); outline-offset: 2px; }
+
+  select {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  label { font-size: 14px; color: var(--muted); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  .status {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  .status div {
+    background: var(--panel2);
+    padding: 8px 10px;
+    border-radius: 8px;
+  }
+  .status b {
+    color: var(--accent);
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .status span { font-size: 15px; font-family: monospace; }
+
+  .explain { font-size: 14px; color: var(--muted); }
+  .explain b { color: var(--text); }
+  .step-box {
+    background: var(--panel2);
+    border-left: 3px solid var(--accent);
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .concept-box {
+    background: var(--panel2);
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .concept-box h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: var(--accent);
+  }
+  .concept-box code {
+    background: #eef2ff;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    color: var(--accent2);
+  }
+
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: #ffffff;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--text);
+    z-index: 100;
+    display: none;
+    white-space: normal;
+    max-width: 260px;
+    box-shadow: 0 8px 24px rgba(15,23,42,.16);
+  }
+  header { max-width: 1500px; margin: 0 auto; padding: 28px 32px 18px; }
+  header h1 { font-size: clamp(24px, 4vw, 36px); }
+  .eyebrow { color: var(--good); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  main { max-width: 1500px; margin: 0 auto; }
+  .tabbar { display: flex; gap: 8px; padding: 0 32px; border-bottom: 1px solid var(--border); }
+  .tabbar button { border-radius: 8px 8px 0 0; border-bottom: 0; padding: 11px 16px; }
+  .tabbar button[aria-selected="true"] { color: var(--accent); background: var(--panel); box-shadow: inset 0 2px var(--accent); }
+  .tab-panel[hidden] { display: none; }
+  .intro { padding: 24px 32px 32px; }
+  .intro h2 { font-size: clamp(25px, 4vw, 40px); line-height: 1.15; margin: 8px 0 12px; max-width: 780px; }
+  .intro > p { max-width: 760px; color: var(--muted); font-size: 17px; }
+  .lesson-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 24px 0; }
+  .lesson-grid .card h2 { text-transform: none; font-size: 16px; }
+  .lesson-grid .card p { color: var(--muted); font-size: 14px; margin-bottom: 0; }
+  .callout { border: 1px solid #a7f3d0; background: #ecfdf5; border-radius: 10px; padding: 14px 16px; max-width: 900px; }
+  .tab-panel .layout { padding-top: 20px; }
+  .canvas-wrap { position: relative; }
+  #cloud3d { height: 440px; cursor: grab; touch-action: none; }
+  #cloud3d:active { cursor: grabbing; }
+  .view-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0 0 10px; }
+  .view-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .view-presets button { padding: 6px 10px; font-size: 12px; }
+  .view-presets button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .zoom-control { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+  .zoom-control input { width: 90px; }
+  #variance3d { height: 280px; }
+  .three-controls { display: grid; gap: 14px; margin: 14px 0; }
+  .three-controls label { display: flex; justify-content: space-between; gap: 12px; }
+  .metric-highlight { color: var(--good); font-weight: 700; }
+  .note { color: var(--muted); font-size: 12px; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 4px 0 8px; color: var(--muted); font-size: 12px; }
+  .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .chart-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+  .chart-line-key { width: 18px; border-top: 2px solid var(--projection); }
+  .formula { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent2); overflow-wrap: anywhere; }
+  .steps { padding-left: 20px; color: var(--muted); }
+  .steps li { padding: 4px 0; }
+  @media (max-width: 700px) {
+    header { padding: 20px 16px 14px; }
+    .tabbar { padding: 0 16px; overflow-x: auto; }
+    .tabbar button { white-space: nowrap; }
+    .intro { padding: 20px 16px; }
+    .lesson-grid { grid-template-columns: 1fr; }
+    .tab-panel .layout { padding: 16px; }
+    #cloud3d { height: 340px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">A visual, hands-on lesson</div>
+  <h1>📐 PCA — Principal Component Analysis (Interactive)</h1>
+  <p>Understand how PCA finds patterns, compresses measurements, and what information gets lost.</p>
+</header>
+
+<main>
+  <nav class="tabbar" role="tablist" aria-label="PCA lesson sections">
+    <button id="tab-start" role="tab" aria-selected="true" aria-controls="panel-start" tabindex="0">Start here</button>
+    <button id="tab-2d" role="tab" aria-selected="false" aria-controls="panel-2d" tabindex="-1">2D intuition lab</button>
+    <button id="tab-3d" role="tab" aria-selected="false" aria-controls="panel-3d" tabindex="-1">Real-world 3D example</button>
+  </nav>
+
+  <section id="panel-start" class="tab-panel intro" role="tabpanel" aria-labelledby="tab-start">
+    <div class="eyebrow">The big idea</div>
+    <h2>Keep the important patterns. Use fewer numbers.</h2>
+    <p>Imagine describing every student with study hours, attendance, and practice tests. These measurements often move together. PCA combines their shared pattern into a smaller set of useful summary scores.</p>
+    <div class="lesson-grid">
+      <article class="card"><h2>1 · Find the direction</h2><p>PCA looks for the direction in which the centered data varies the most. That direction is the first principal component (PC1).</p></article>
+      <article class="card"><h2>2 · Project onto it</h2><p>Each row of data becomes a coordinate along PC1. With one number instead of three, the data is easier to plot or store.</p></article>
+      <article class="card"><h2>3 · Choose what to keep</h2><p>Keep more components to preserve more variation. The chart shows the trade-off; compression always loses some detail.</p></article>
+    </div>
+    <div class="callout"><b>Important:</b> PCA is an unsupervised compression and exploration tool. It does not know which students succeed, prove causes, or guarantee that the retained variation is the most useful for a prediction.</div>
+    <div class="controls" style="margin-top:20px">
+      <button class="primary" data-open-tab="tab-3d">Explore the student example →</button>
+      <button data-open-tab="tab-2d">First, try the 2D intuition lab</button>
+    </div>
+  </section>
+
+  <section id="panel-2d" class="tab-panel" role="tabpanel" aria-labelledby="tab-2d" hidden>
+  <div class="layout">
+
+  <!-- ============ LEFT ============ -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <h2>1. Original 2D Data + Principal Axes</h2>
+      <canvas id="main"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--data)"></span>Data points</span>
+        <span><span class="dot" style="background:var(--pc1)"></span>PC1 (most variance)</span>
+        <span><span class="dot" style="background:var(--pc2)"></span>PC2 (orthogonal)</span>
+        <span><span class="dot" style="background:var(--mean)"></span>Mean (center)</span>
+      </div>
+      <div class="explain" style="margin-top:8px;">
+        Move the angle slider to rotate the <b>cyan candidate axis</b>. Watch the <b>blue PC1</b>
+        and variance values update. The best direction has the greatest projected variance.
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>2. Projection onto PC1 (1D reduced data)</h2>
+      <canvas id="proj"></canvas>
+      <div class="explain" style="margin-top:8px;">
+        Every point is projected onto the PC1 direction — this is the <b>reduced 1D representation</b>.
+        Points close together in 1D were close along the PC1 direction.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Explained variance by component</h2>
+      <canvas id="scree"></canvas>
+      <div class="chart-legend">
+        <span><i class="chart-swatch" style="background:var(--pc1)"></i>PC1</span>
+        <span><i class="chart-swatch" style="background:var(--pc2)"></i>PC2</span>
+        <span><i class="chart-line-key"></i>Cumulative share</span>
+      </div>
+      <div class="explain" style="margin-top:8px;">
+        Hover over a bar for its exact values; click it to align the candidate axis with that PC. Bars use the left axis; the green line and right axis show cumulative variance retained.
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RIGHT ============ -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <h2>Controls</h2>
+
+      <div class="controls">
+        <label for="dataset">Dataset:</label>
+        <select id="dataset">
+          <option value="correlated">Correlated (tilted blob)</option>
+          <option value="elongated">Elongated</option>
+          <option value="uncorrelated">Uncorrelated (circle)</option>
+          <option value="twoBlobs">Two clusters</option>
+        </select>
+      </div>
+
+      <div class="controls">
+        <label for="angle">Try an arbitrary axis (rotation): <b id="angleVal">0°</b></label>
+      </div>
+      <input type="range" id="angle" min="0" max="180" step="1" value="0" />
+
+      <div class="controls" style="margin-top:10px;">
+        <button id="btnAuto" class="primary">⟲ Snap to true PC1</button>
+        <button id="btnRandom">🎲 Random tilt</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>Live metrics</h2>
+      <div class="status">
+        <div><b>Variance along chosen axis</b><span id="stVarChosen">—</span></div>
+        <div><b>Variance along PC1 (max)</b><span id="stVarPC1">—</span></div>
+        <div><b>Variance along PC2</b><span id="stVarPC2">—</span></div>
+        <div><b>PC1 angle</b><span id="stAngle">—</span></div>
+        <div><b>Variance ratio PC1</b><span id="stRatio1">—</span></div>
+        <div><b>Variance ratio PC2</b><span id="stRatio2">—</span></div>
+      </div>
+      <div class="step-box" id="stepBox">
+        The true PC1 is the direction with <b>maximum variance</b>.
+        Move the angle slider until the variance reading reaches its maximum — that direction is PC1.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Concepts</h2>
+
+      <div class="concept-box">
+        <h3>1. Center the data</h3>
+        Subtract the mean from every point. PCA works with <b>centered</b> data —
+        we're interested in <b>variance</b>, not absolute position.
+      </div>
+
+      <div class="concept-box">
+        <h3>2. Find the direction of maximum variance</h3>
+        For a unit vector <code>v</code>, the variance of projected data is
+        <code>vᵀ Σ v</code>, where <code>Σ</code> is the covariance matrix.
+        PCA finds the <code>v</code> that maximizes this.
+      </div>
+
+      <div class="concept-box">
+        <h3>3. It's the eigenvector!</h3>
+        Solving this maximization gives:
+        <code>Σ v = λ v</code><br>
+        So the <b>principal directions are eigenvectors of the covariance matrix</b>,
+        and the <b>eigenvalues are the variances</b>.
+      </div>
+
+      <div class="concept-box">
+        <h3>4. Project data</h3>
+        Multiply centered data by the top eigenvectors:
+        <code>Z = X_centered · V_k</code><br>
+        This is the <b>reduced representation</b> — now in k dimensions instead of d.
+      </div>
+
+      <div class="concept-box">
+        <h3>5. Variance ratio (explained variance)</h3>
+        <code>ratio_i = λ_i / Σ λ_j</code><br>
+        How much of the total variance is captured by component i.
+        Sum the top k ratios to know how much information you've kept.
+      </div>
+
+      <div class="concept-box">
+        <h3>Why PCA works</h3>
+        <b>Keep the largest patterns; discard the smallest ones.</b>
+        When you project 2D → 1D, variation along the chosen axis is retained;
+        variation perpendicular to it is discarded. Choosing the max-variance
+        axis minimizes the total squared reconstruction error for a 1D projection.
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section id="panel-3d" class="tab-panel" role="tabpanel" aria-labelledby="tab-3d" hidden>
+  <div class="layout">
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <h2>Student study habits · 3 measurements</h2>
+        <div class="view-toolbar">
+          <div class="view-presets" role="group" aria-label="Choose a 3D viewing direction">
+            <span class="note">View:</span>
+            <button type="button" data-camera-view="front" aria-pressed="false">Front</button>
+            <button type="button" data-camera-view="side" aria-pressed="false">Side</button>
+            <button type="button" data-camera-view="top" aria-pressed="false">Top</button>
+            <button type="button" data-camera-view="isometric" aria-pressed="true">3D</button>
+          </div>
+          <label class="zoom-control" for="zoom3d">Zoom
+            <input id="zoom3d" type="range" min="0.75" max="1.4" step="0.05" value="1" aria-label="3D chart zoom">
+          </label>
+        </div>
+        <div class="canvas-wrap"><canvas id="cloud3d" aria-label="Perspective 3D scatter plot. Drag to rotate; use view buttons to inspect the data from front, side, top, or isometric directions."></canvas></div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--data)"></span>Original student</span>
+          <span><span class="dot" style="background:var(--projection)"></span>Reconstructed using selected PCs</span>
+          <span><span class="dot" style="background:var(--pc1)"></span>PC1</span>
+          <span><span class="dot" style="background:var(--pc2)"></span>PC2</span>
+          <span><span class="dot" style="background:var(--pc3)"></span>PC3</span>
+        </div>
+        <p class="explain">Hover a dot for its student measurements. Use <b>Front</b>, <b>Side</b>, and <b>Top</b> to compare pairs of measurements, or choose <b>3D</b> to see all three axes. Drag the plot to rotate freely; use the wheel or zoom slider to look closer. Press “Animate projection” to watch points move to their reconstruction using the selected components.</p>
+      </div>
+      <div class="card">
+        <h2>How much variation is retained?</h2>
+        <canvas id="variance3d" aria-label="Chart of explained variance by principal component"></canvas>
+        <div class="chart-legend">
+          <span><i class="chart-swatch" style="background:var(--pc1)"></i>PC1</span>
+          <span><i class="chart-swatch" style="background:var(--pc2)"></i>PC2</span>
+          <span><i class="chart-swatch" style="background:var(--pc3)"></i>PC3</span>
+          <span><i class="chart-line-key"></i>Cumulative variance</span>
+        </div>
+        <p class="explain">Bars show the share explained by each component; the green line shows cumulative variance retained. Hover for details or click a bar to keep the first k components. The current selection, <b id="chartK">1 component</b>, retains <b id="retainedText">—</b>.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <h2>A familiar example</h2>
+        <p class="explain">Think of a student who studies more, attends more classes, and completes more practice tests. These three measurements overlap: they may all reflect a shared study-engagement pattern.</p>
+        <ul class="steps">
+          <li>Study time <b>(hours/week)</b></li>
+          <li>Class attendance <b>(percent)</b></li>
+          <li>Practice tests <b>(per month)</b></li>
+        </ul>
+        <p class="note">The points are a reproducible synthetic teaching example, not real student records or a claim about student outcomes.</p>
+      </div>
+      <div class="card" style="margin-bottom:16px;">
+        <h2>Try reducing the dimensions</h2>
+        <div class="three-controls">
+          <div>
+            <label for="componentCount">Keep this many components <b id="componentValue">1</b></label>
+            <input id="componentCount" type="range" min="1" max="3" step="1" value="1">
+          </div>
+          <div class="controls">
+            <button id="animateProjection" class="primary">▶ Animate projection</button>
+            <button id="resetView">Reset view</button>
+          </div>
+        </div>
+        <div class="status">
+          <div><b>Dimensions before → after</b><span>3 → <span id="dimensionsAfter">1</span></span></div>
+          <div><b>Variation retained</b><span id="retainedMetric">—</span></div>
+          <div><b>Variation discarded</b><span id="discardedMetric">—</span></div>
+          <div><b>PC1 share</b><span id="pc1Metric">—</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>What is happening?</h2>
+        <div class="concept-box">
+          <h3>Why standardize first?</h3>
+          Attendance is measured in percent, study time in hours, and practice in counts. Without standardizing, the largest unit scale could dominate PCA. This example centers each measurement and scales it to unit variance.
+        </div>
+        <div class="concept-box">
+          <h3>Projection and reconstruction</h3>
+          <span class="formula">score = (student − mean) · PC</span><br>
+          With k PCs, keep k scores. The animation reconstructs the point from those scores. Unkept perpendicular variation is the detail lost by compression.
+        </div>
+        <div class="concept-box">
+          <h3>Read the chart</h3>
+          PC1 captures the largest possible share; PC2 captures the largest share left over while staying perpendicular to PC1. PCA ranks patterns by variation, not by importance or cause.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+/* ============================================================
+   DATASETS
+   ============================================================ */
+function mulberry32(seed) {
+  return function() {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function randn(r) {
+  // Box-Muller
+  const u1 = r(), u2 = r();
+  return Math.sqrt(-2 * Math.log(u1 + 1e-12)) * Math.cos(2 * Math.PI * u2);
+}
+
+const DATASETS = {
+  correlated: () => {
+    const r = mulberry32(42);
+    const pts = [];
+    for (let i=0; i<120; i++) {
+      const z1 = randn(r), z2 = randn(r);
+      // correlated: x = z1, y = 0.9 z1 + 0.4 z2
+      const x = z1 * 2.0;
+      const y = 0.9 * z1 * 2.0 + 0.4 * z2 * 2.0;
+      pts.push([x, y]);
+    }
+    return pts;
+  },
+  elongated: () => {
+    const r = mulberry32(7);
+    const pts = [];
+    for (let i=0; i<120; i++) {
+      const z1 = randn(r), z2 = randn(r);
+      pts.push([z1 * 3.0, z2 * 0.6]);
+    }
+    return pts;
+  },
+  uncorrelated: () => {
+    const r = mulberry32(11);
+    const pts = [];
+    for (let i=0; i<120; i++) {
+      pts.push([randn(r)*2.0, randn(r)*2.0]);
+    }
+    return pts;
+  },
+  twoBlobs: () => {
+    const r = mulberry32(19);
+    const pts = [];
+    for (let i=0; i<60; i++) {
+      pts.push([-3 + randn(r)*0.6, -2 + randn(r)*0.6]);
+      pts.push([ 3 + randn(r)*0.6,  2 + randn(r)*0.6]);
+    }
+    return pts;
+  }
+};
+
+/* ============================================================
+   MATH HELPERS
+   ============================================================ */
+function mean(points) {
+  let sx=0, sy=0;
+  for (const p of points) { sx+=p[0]; sy+=p[1]; }
+  return [sx/points.length, sy/points.length];
+}
+
+function covariance(points, mu) {
+  let sxx=0, syy=0, sxy=0;
+  for (const p of points) {
+    const dx = p[0]-mu[0], dy = p[1]-mu[1];
+    sxx += dx*dx;
+    syy += dy*dy;
+    sxy += dx*dy;
+  }
+  const n = points.length - 1;
+  return [[sxx/n, sxy/n], [sxy/n, syy/n]];
+}
+
+function eig2x2(S) {
+  // Analytical eigen-decomposition of 2x2 symmetric matrix
+  const a = S[0][0], b = S[0][1], c = S[1][1];
+  const tr = a + c;
+  const det = a*c - b*b;
+  const disc = Math.sqrt(Math.max(0, tr*tr - 4*det));
+  const l1 = (tr + disc) / 2;
+  const l2 = (tr - disc) / 2;
+  // eigenvector for l1
+  let v1;
+  if (Math.abs(b) > 1e-12) {
+    v1 = [l1 - c, b];
+  } else if (a >= c) {
+    v1 = [1, 0];
+  } else {
+    v1 = [0, 1];
+  }
+  const n1 = Math.hypot(v1[0], v1[1]) || 1;
+  v1 = [v1[0]/n1, v1[1]/n1];
+  // v2 perpendicular to v1
+  const v2 = [-v1[1], v1[0]];
+  return { vals: [l1, l2], vecs: [v1, v2] };
+}
+
+function project(points, mu, v) {
+  // returns array of scalar projections (centered)
+  return points.map(p => (p[0]-mu[0])*v[0] + (p[1]-mu[1])*v[1]);
+}
+
+function variance(arr) {
+  const m = arr.reduce((a,b)=>a+b,0)/arr.length;
+  let s=0;
+  for (const x of arr) s += (x-m)*(x-m);
+  return s / (arr.length - 1);
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let state = {
+  points: [],
+  mu: [0,0],
+  S: [[0,0],[0,0]],
+  eigs: null,
+  chosenAngle: 0,          // user-chosen candidate axis (radians)
+  hoverIdx: -1,
+  transform: null,
+  screeHitAreas: [],
+};
+
+function computeAll() {
+  state.mu = mean(state.points);
+  state.S = covariance(state.points, state.mu);
+  state.eigs = eig2x2(state.S);
+}
+
+function angleOf(v) {
+  return Math.atan2(v[1], v[0]);
+}
+
+/* ============================================================
+   CANVAS SETUP
+   ============================================================ */
+const mainCanvas = document.getElementById('main');
+const projCanvas = document.getElementById('proj');
+const screeCanvas = document.getElementById('scree');
+const mctx = mainCanvas.getContext('2d');
+const pctx = projCanvas.getContext('2d');
+const sctx = screeCanvas.getContext('2d');
+const tooltip = document.getElementById('tooltip');
+const PALETTE = {
+  data: '#0e7490',
+  candidate: '#0284c7',
+  pc1: '#2563eb',
+  pc2: '#7c3aed',
+  pc3: '#d97706',
+  projection: '#059669',
+  mean: '#e11d48',
+  text: '#334155',
+  muted: '#64748b',
+};
+const COMPONENT_COLORS = [PALETTE.pc1, PALETTE.pc2, PALETTE.pc3];
+
+function showTooltip(event, text) {
+  tooltip.textContent = text;
+  tooltip.style.display = 'block';
+  tooltip.style.left = `${Math.max(8,Math.min(event.clientX+12,window.innerWidth-275))}px`;
+  tooltip.style.top = `${Math.max(8,Math.min(event.clientY+12,window.innerHeight-70))}px`;
+}
+
+/* ============================================================
+   TRANSFORM (world -> screen)
+   ============================================================ */
+function computeTransform(points, W, H, pad) {
+  const xs = points.map(p=>p[0]), ys = points.map(p=>p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const span = Math.max(maxX-minX, maxY-minY) || 1;
+  const cx = (minX+maxX)/2, cy = (minY+maxY)/2;
+  const scale = (Math.min(W,H) - 2*pad) / span;
+  return {
+    scale,
+    ox: W/2 - cx*scale,
+    oy: H/2 + cy*scale,
+    pad
+  };
+}
+function toScreen(pt, tf) {
+  return [tf.ox + pt[0]*tf.scale, tf.oy - pt[1]*tf.scale];
+}
+
+/* ============================================================
+   DRAW MAIN (data + axes)
+   ============================================================ */
+function drawMain() {
+  const W = mainCanvas.width  = mainCanvas.clientWidth  * devicePixelRatio;
+  const H = mainCanvas.height = mainCanvas.clientHeight * devicePixelRatio;
+  mctx.clearRect(0,0,W,H);
+
+  const pad = 50 * devicePixelRatio;
+  const tf = computeTransform(state.points, W, H, pad);
+  state.transform = tf;
+
+  // grid
+  mctx.strokeStyle = 'rgba(148,163,184,0.18)';
+  mctx.lineWidth = 1;
+  for (let x=0; x<W; x+=60*devicePixelRatio) {
+    mctx.beginPath(); mctx.moveTo(x,0); mctx.lineTo(x,H); mctx.stroke();
+  }
+  for (let y=0; y<H; y+=60*devicePixelRatio) {
+    mctx.beginPath(); mctx.moveTo(0,y); mctx.lineTo(W,y); mctx.stroke();
+  }
+
+  const pc1 = state.eigs.vecs[0];
+  const pc2 = state.eigs.vecs[1];
+  const chosenV = [Math.cos(state.chosenAngle), Math.sin(state.chosenAngle)];
+
+  const center = toScreen(state.mu, tf);
+
+  // chosen candidate axis (blue)
+  const chosenScale = 6;   // visual length
+  const chosenEnd = toScreen([state.mu[0] + chosenV[0]*chosenScale, state.mu[1] + chosenV[1]*chosenScale], tf);
+  const chosenStart = toScreen([state.mu[0] - chosenV[0]*chosenScale, state.mu[1] - chosenV[1]*chosenScale], tf);
+  mctx.strokeStyle = 'rgba(2,132,199,0.35)';
+  mctx.lineWidth = 1.5 * devicePixelRatio;
+  mctx.setLineDash([6*devicePixelRatio, 4*devicePixelRatio]);
+  mctx.beginPath();
+  mctx.moveTo(chosenStart[0], chosenStart[1]);
+  mctx.lineTo(chosenEnd[0], chosenEnd[1]);
+  mctx.stroke();
+  mctx.setLineDash([]);
+
+  // PC1 and PC2 are the data's principal directions.
+  const pc1Scale = 6;
+  const pc2Scale = 6;
+  const pc1End = toScreen([state.mu[0] + pc1[0]*pc1Scale, state.mu[1] + pc1[1]*pc1Scale], tf);
+  const pc1Start = toScreen([state.mu[0] - pc1[0]*pc1Scale, state.mu[1] - pc1[1]*pc1Scale], tf);
+  mctx.strokeStyle = PALETTE.pc1;
+  mctx.lineWidth = 3 * devicePixelRatio;
+  mctx.beginPath();
+  mctx.moveTo(pc1Start[0], pc1Start[1]);
+  mctx.lineTo(pc1End[0], pc1End[1]);
+  mctx.stroke();
+
+  // arrowhead
+  drawArrow(mctx, pc1End[0], pc1End[1], angleOf(pc1), 10*devicePixelRatio, PALETTE.pc1);
+
+  const pc2End = toScreen([state.mu[0] + pc2[0]*pc2Scale, state.mu[1] + pc2[1]*pc2Scale], tf);
+  const pc2Start = toScreen([state.mu[0] - pc2[0]*pc2Scale, state.mu[1] - pc2[1]*pc2Scale], tf);
+  mctx.strokeStyle = PALETTE.pc2;
+  mctx.lineWidth = 2 * devicePixelRatio;
+  mctx.beginPath();
+  mctx.moveTo(pc2Start[0], pc2Start[1]);
+  mctx.lineTo(pc2End[0], pc2End[1]);
+  mctx.stroke();
+
+  // chosen axis arrow
+  mctx.strokeStyle = PALETTE.candidate;
+  mctx.lineWidth = 2.5 * devicePixelRatio;
+  mctx.beginPath();
+  mctx.moveTo(chosenStart[0], chosenStart[1]);
+  mctx.lineTo(chosenEnd[0], chosenEnd[1]);
+  mctx.stroke();
+  drawArrow(mctx, chosenEnd[0], chosenEnd[1], state.chosenAngle, 10*devicePixelRatio, PALETTE.candidate);
+
+  // draw points
+  const r = 4.5 * devicePixelRatio;
+  state.points.forEach((p, i) => {
+    const s = toScreen(p, tf);
+    // distance to chosen axis (projection residual)
+    const dx = p[0]-state.mu[0], dy = p[1]-state.mu[1];
+    const along = dx*chosenV[0] + dy*chosenV[1];
+    const projPt = toScreen([state.mu[0] + chosenV[0]*along, state.mu[1] + chosenV[1]*along], tf);
+
+    // residual line (perpendicular to chosen axis)
+    mctx.strokeStyle = 'rgba(2,132,199,0.16)';
+    mctx.lineWidth = 1 * devicePixelRatio;
+    mctx.beginPath();
+    mctx.moveTo(s[0], s[1]);
+    mctx.lineTo(projPt[0], projPt[1]);
+    mctx.stroke();
+
+    // point
+    mctx.beginPath();
+    mctx.arc(s[0], s[1], r, 0, Math.PI*2);
+    mctx.fillStyle = PALETTE.data;
+    mctx.fill();
+    mctx.strokeStyle = '#ffffff';
+    mctx.lineWidth = 1 * devicePixelRatio;
+    mctx.stroke();
+
+    if (i === state.hoverIdx) {
+      mctx.beginPath();
+      mctx.arc(s[0], s[1], r*2, 0, Math.PI*2);
+      mctx.strokeStyle = PALETTE.pc3;
+      mctx.lineWidth = 2*devicePixelRatio;
+      mctx.stroke();
+    }
+  });
+
+  // mean
+  mctx.beginPath();
+  mctx.arc(center[0], center[1], 8*devicePixelRatio, 0, Math.PI*2);
+  mctx.fillStyle = PALETTE.mean;
+  mctx.fill();
+  mctx.strokeStyle = '#ffffff';
+  mctx.lineWidth = 2*devicePixelRatio;
+  mctx.stroke();
+
+  // label
+  mctx.fillStyle = PALETTE.text;
+  mctx.font = `${11*devicePixelRatio}px monospace`;
+  mctx.textAlign='left';
+  mctx.fillText('PC1 = max variance', 16*devicePixelRatio, 24*devicePixelRatio);
+  mctx.fillText('PC2 ⊥ PC1', 16*devicePixelRatio, 40*devicePixelRatio);
+}
+
+function drawArrow(ctx, x, y, angle, size, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.lineTo(-size, -size*0.5);
+  ctx.lineTo(-size, size*0.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/* ============================================================
+   DRAW PROJECTION
+   ============================================================ */
+function drawProjection() {
+  const W = projCanvas.width  = projCanvas.clientWidth  * devicePixelRatio;
+  const H = projCanvas.height = projCanvas.clientHeight * devicePixelRatio;
+  pctx.clearRect(0,0,W,H);
+
+  const chosenV = [Math.cos(state.chosenAngle), Math.sin(state.chosenAngle)];
+  const projected = project(state.points, state.mu, chosenV);
+  const rawMin = Math.min(...projected), rawMax = Math.max(...projected);
+  const span = rawMax - rawMin || 1;
+  const minP = rawMin - span*0.04, maxP = rawMax + span*0.04;
+  const padL = 48*devicePixelRatio, padR = 18*devicePixelRatio;
+  const padT = 38*devicePixelRatio, padB = 48*devicePixelRatio;
+  const plotBottom = H-padB, plotTop = padT, plotWidth = W-padL-padR;
+  const xFor = value => padL+(value-minP)/(maxP-minP)*plotWidth;
+  const bins = 18;
+  const counts = Array(bins).fill(0);
+  projected.forEach(value => counts[Math.min(bins-1,Math.floor((value-minP)/(maxP-minP)*bins))]++);
+  const maxCount = Math.max(...counts,1);
+  const histHeight = Math.min(48*devicePixelRatio,(plotBottom-plotTop)*0.32);
+  const dotBottom = plotBottom-histHeight-7*devicePixelRatio;
+  const dotTop = plotTop+18*devicePixelRatio;
+
+  pctx.strokeStyle = 'rgba(148,163,184,.22)';
+  pctx.lineWidth = devicePixelRatio;
+  for (let tick=0;tick<=4;tick++) {
+    const x=padL+plotWidth*tick/4;
+    pctx.beginPath(); pctx.moveTo(x,plotTop); pctx.lineTo(x,plotBottom); pctx.stroke();
+    pctx.fillStyle = PALETTE.muted;
+    pctx.font = `${10*devicePixelRatio}px system-ui`;
+    pctx.textAlign='center';
+    const value=minP+(maxP-minP)*tick/4;
+    pctx.fillText(value.toFixed(1),x,H-24*devicePixelRatio);
+  }
+
+  counts.forEach((count,index) => {
+    const binWidth=plotWidth/bins;
+    const barHeight=count/maxCount*histHeight;
+    pctx.fillStyle='rgba(14,116,144,.18)';
+    pctx.fillRect(padL+index*binWidth,plotBottom-barHeight,binWidth-1*devicePixelRatio,barHeight);
+    pctx.strokeStyle='rgba(14,116,144,.5)';
+    pctx.strokeRect(padL+index*binWidth,plotBottom-barHeight,binWidth-1*devicePixelRatio,barHeight);
+  });
+
+  projected.forEach((v, i) => {
+    const x = xFor(v);
+    const y = dotBottom - ((i*7919)%1000)/1000*(dotBottom-dotTop);
+    pctx.beginPath();
+    pctx.arc(x,y,3.2*devicePixelRatio,0,Math.PI*2);
+    pctx.fillStyle = `rgba(14,116,144,${0.42+0.38*((i*17)%7)/7})`;
+    pctx.fill();
+  });
+
+  const varChosen = variance(projected);
+  pctx.fillStyle = PALETTE.text;
+  pctx.font = `600 ${11*devicePixelRatio}px system-ui`;
+  pctx.textAlign='left';
+  pctx.fillText(`Projected scores · sample variance ${varChosen.toFixed(2)}`,padL,16*devicePixelRatio);
+  pctx.fillStyle=PALETTE.muted;
+  pctx.font=`9px system-ui`;
+  pctx.textAlign='center';
+  pctx.fillText('Projected score',W/2,H-4*devicePixelRatio);
+
+  return varChosen;
+}
+
+/* ============================================================
+   DRAW SCREE PLOT
+   ============================================================ */
+function drawScree() {
+  const W = screeCanvas.width  = screeCanvas.clientWidth  * devicePixelRatio;
+  const H = screeCanvas.height = screeCanvas.clientHeight * devicePixelRatio;
+  sctx.clearRect(0,0,W,H);
+
+  const values=state.eigs.vals;
+  const total=values.reduce((sum,value)=>sum+value,0);
+  const ratios=values.map(value=>value/total);
+  const cumulative=ratios.map((_,index)=>ratios.slice(0,index+1).reduce((sum,value)=>sum+value,0));
+  const left=48*devicePixelRatio,right=42*devicePixelRatio,top=22*devicePixelRatio,bottom=38*devicePixelRatio;
+  const plotW=W-left-right,plotH=H-top-bottom,baseY=H-bottom;
+  const maxValue=values[0]*1.18;
+  const yValue=value=>baseY-value/maxValue*plotH;
+  const yRatio=ratio=>baseY-ratio*plotH;
+  const centers=[0,1].map(index=>left+plotW*(index+0.5)/2);
+  const barW=Math.min(62*devicePixelRatio,plotW*0.25);
+  state.screeHitAreas=[];
+
+  sctx.fillStyle=PALETTE.muted;
+  sctx.font=`9px system-ui`;
+  sctx.textAlign='left';
+  sctx.fillText('Eigenvalue (λ)',left,12*devicePixelRatio);
+  sctx.textAlign='right';
+  sctx.fillText('Cumulative',W-right,12*devicePixelRatio);
+  sctx.font=`${10*devicePixelRatio}px system-ui`;
+  sctx.textAlign='right';
+  for(let tick=0;tick<=4;tick++){
+    const value=maxValue*tick/4,y=yValue(value);
+    sctx.strokeStyle='rgba(148,163,184,.2)';
+    sctx.lineWidth=devicePixelRatio;
+    sctx.beginPath();sctx.moveTo(left,y);sctx.lineTo(W-right,y);sctx.stroke();
+    sctx.fillStyle=PALETTE.muted;
+    sctx.fillText(value.toFixed(1),left-7*devicePixelRatio,y+3*devicePixelRatio);
+  }
+  sctx.textAlign='left';
+  for(const tick of [0,0.5,1]){
+    sctx.fillStyle=PALETTE.muted;
+    sctx.fillText(`${Math.round(tick*100)}%`,W-right+6*devicePixelRatio,yRatio(tick)+3*devicePixelRatio);
+  }
+
+  values.forEach((value,index)=>{
+    const x=centers[index],y=yValue(value),color=COMPONENT_COLORS[index];
+    sctx.fillStyle=color;
+    sctx.beginPath();
+    sctx.roundRect(x-barW/2,y,barW,baseY-y,5*devicePixelRatio);
+    sctx.fill();
+    sctx.fillStyle=PALETTE.text;
+    sctx.font=`600 ${10*devicePixelRatio}px system-ui`;
+    sctx.textAlign='center';
+    sctx.fillText(`λ ${value.toFixed(2)}`,x,y-6*devicePixelRatio);
+    sctx.fillStyle=PALETTE.muted;
+    sctx.fillText(`PC${index+1} · ${(ratios[index]*100).toFixed(1)}%`,x,baseY+15*devicePixelRatio);
+    state.screeHitAreas.push({left:x-barW/2-5*devicePixelRatio,right:x+barW/2+5*devicePixelRatio,top,bottom:baseY,index,share:ratios[index],cumulative:cumulative[index]});
+  });
+
+  sctx.strokeStyle=PALETTE.projection;
+  sctx.lineWidth=2.5*devicePixelRatio;
+  sctx.beginPath();
+  centers.forEach((x,index)=>index?sctx.lineTo(x,yRatio(cumulative[index])):sctx.moveTo(x,yRatio(cumulative[index])));
+  sctx.stroke();
+  centers.forEach((x,index)=>{
+    const y=yRatio(cumulative[index]);
+    sctx.beginPath();sctx.arc(x,y,4*devicePixelRatio,0,Math.PI*2);
+    sctx.fillStyle='#ffffff';sctx.fill();
+    sctx.strokeStyle=PALETTE.projection;sctx.lineWidth=2*devicePixelRatio;sctx.stroke();
+  });
+  sctx.fillStyle=PALETTE.muted;
+  sctx.font=`${9*devicePixelRatio}px system-ui`;
+  sctx.textAlign='center';
+  sctx.fillText('Component',W/2,H-3*devicePixelRatio);
+}
+
+/* ============================================================
+   STATUS
+   ============================================================ */
+function updateStatus() {
+  const chosenV = [Math.cos(state.chosenAngle), Math.sin(state.chosenAngle)];
+  const proj = project(state.points, state.mu, chosenV);
+  const varChosen = variance(proj);
+  const vals = state.eigs.vals;
+  const total = vals[0] + vals[1];
+  const pc1 = state.eigs.vecs[0];
+
+  document.getElementById('stVarChosen').textContent = varChosen.toFixed(3);
+  document.getElementById('stVarPC1').textContent = vals[0].toFixed(3);
+  document.getElementById('stVarPC2').textContent = vals[1].toFixed(3);
+  document.getElementById('stAngle').textContent = (angleOf(pc1) * 180/Math.PI).toFixed(1) + '°';
+  document.getElementById('stRatio1').textContent = (vals[0]/total*100).toFixed(1) + '%';
+  document.getElementById('stRatio2').textContent = (vals[1]/total*100).toFixed(1) + '%';
+}
+
+/* ============================================================
+   THREE-FEATURE STUDENT EXAMPLE
+   ============================================================ */
+const cloudCanvas = document.getElementById('cloud3d');
+const varianceCanvas = document.getElementById('variance3d');
+const cloudContext = cloudCanvas.getContext('2d');
+const varianceContext = varianceCanvas.getContext('2d');
+const studentState = {
+  points: [],
+  standardized: [],
+  means: [],
+  scales: [],
+  values: [],
+  vectors: [],
+  chartHitAreas: [],
+  components: 1,
+  yaw: -0.72,
+  pitch: 0.58,
+  zoom: 1,
+  view: 'isometric',
+  progress: 1,
+  animating: false,
+  pointer: null,
+  hoverIndex: -1,
+};
+
+function makeStudentData() {
+  const random = mulberry32(2026);
+  return Array.from({length: 90}, () => {
+    const engagement = randn(random);
+    return [
+      8 + engagement * 2.6 + randn(random) * 0.9,
+      78 + engagement * 8 + randn(random) * 3,
+      3 + engagement * 1.1 + randn(random) * 0.5,
+    ];
+  });
+}
+
+function eigenSymmetric3(matrix) {
+  const a = matrix.map(row => row.slice());
+  const vectors = [[1,0,0],[0,1,0],[0,0,1]];
+  for (let iteration = 0; iteration < 40; iteration++) {
+    let p = 0, q = 1;
+    for (const [i,j] of [[0,1],[0,2],[1,2]]) {
+      if (Math.abs(a[i][j]) > Math.abs(a[p][q])) { p = i; q = j; }
+    }
+    if (Math.abs(a[p][q]) < 1e-12) break;
+    const tau = (a[q][q] - a[p][p]) / (2 * a[p][q]);
+    const t = (tau >= 0 ? 1 : -1) / (Math.abs(tau) + Math.sqrt(1 + tau*tau));
+    const c = 1 / Math.sqrt(1 + t*t);
+    const s = t*c;
+    const app = a[p][p], aqq = a[q][q], apq = a[p][q];
+    a[p][p] = app - t*apq;
+    a[q][q] = aqq + t*apq;
+    a[p][q] = a[q][p] = 0;
+    for (let k = 0; k < 3; k++) {
+      if (k !== p && k !== q) {
+        const akp = a[k][p], akq = a[k][q];
+        a[k][p] = a[p][k] = c*akp - s*akq;
+        a[k][q] = a[q][k] = s*akp + c*akq;
+      }
+      const vkp = vectors[k][p], vkq = vectors[k][q];
+      vectors[k][p] = c*vkp - s*vkq;
+      vectors[k][q] = s*vkp + c*vkq;
+    }
+  }
+  return [0,1,2]
+    .map(i => ({value: a[i][i], vector: vectors.map(row => row[i])}))
+    .sort((x,y) => y.value - x.value);
+}
+
+function prepareStudentPca() {
+  studentState.points = makeStudentData();
+  studentState.means = [0,1,2].map(j =>
+    studentState.points.reduce((sum, point) => sum + point[j], 0) / studentState.points.length
+  );
+  studentState.scales = [0,1,2].map(j => {
+    const sumSquares = studentState.points.reduce((sum, point) =>
+      sum + (point[j] - studentState.means[j]) ** 2, 0
+    );
+    return Math.sqrt(sumSquares / (studentState.points.length - 1));
+  });
+  studentState.standardized = studentState.points.map(point =>
+    point.map((value,j) => (value - studentState.means[j]) / studentState.scales[j])
+  );
+  const covariance3 = [0,1,2].map(i => [0,1,2].map(j =>
+    studentState.standardized.reduce((sum,point) => sum + point[i]*point[j], 0) /
+      (studentState.standardized.length - 1)
+  ));
+  const eigens = eigenSymmetric3(covariance3);
+  studentState.values = eigens.map(item => item.value);
+  studentState.vectors = eigens.map(item => item.vector);
+}
+
+function reconstruct(point) {
+  return studentState.vectors.slice(0, studentState.components).reduce((result,vector) => {
+    const score = point.reduce((sum,value,j) => sum + value*vector[j], 0);
+    return result.map((value,j) => value + score*vector[j]);
+  }, [0,0,0]);
+}
+
+function project3D(point, width, height) {
+  const cy = Math.cos(studentState.yaw), sy = Math.sin(studentState.yaw);
+  const cp = Math.cos(studentState.pitch), sp = Math.sin(studentState.pitch);
+  const x = point[0]*cy - point[2]*sy;
+  const z = point[0]*sy + point[2]*cy;
+  const y = point[1]*cp - z*sp;
+  const depth = point[1]*sp + z*cp;
+  const cameraDistance = 11;
+  const perspective = cameraDistance / (cameraDistance - depth);
+  const scale = Math.min(width, height) / 9.5 * studentState.zoom * perspective;
+  return {x: width/2 + x*scale, y: height/2 - y*scale, depth, perspective};
+}
+
+function draw3DBox(ctx, width, height) {
+  const extent = 3;
+  const gridStep = 1;
+  const axes = [0,1,2];
+
+  for (const fixedAxis of axes) {
+    for (let first = -extent + gridStep; first < extent; first += gridStep) {
+      const start = [-extent,-extent,-extent];
+      const end = [-extent,-extent,-extent];
+      const movingAxes = axes.filter(axis => axis !== fixedAxis);
+      start[fixedAxis] = end[fixedAxis] = -extent;
+      start[movingAxes[0]] = first;
+      end[movingAxes[0]] = first;
+      start[movingAxes[1]] = -extent;
+      end[movingAxes[1]] = extent;
+      const from = project3D(start,width,height);
+      const to = project3D(end,width,height);
+      ctx.strokeStyle = 'rgba(148,163,184,.20)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(from.x,from.y); ctx.lineTo(to.x,to.y); ctx.stroke();
+    }
+  }
+
+  const edges = [];
+  for (const axis of axes) {
+    const fixedAxes = axes.filter(value => value !== axis);
+    for (const signA of [-1,1]) for (const signB of [-1,1]) {
+      const start = [0,0,0], end = [0,0,0];
+      start[axis] = -extent; end[axis] = extent;
+      start[fixedAxes[0]] = end[fixedAxes[0]] = signA*extent;
+      start[fixedAxes[1]] = end[fixedAxes[1]] = signB*extent;
+      const from = project3D(start,width,height);
+      const to = project3D(end,width,height);
+      edges.push({from,to,depth:(from.depth+to.depth)/2});
+    }
+  }
+  edges.sort((a,b) => a.depth-b.depth);
+  for (const edge of edges) {
+    ctx.strokeStyle = edge.depth < 0 ? 'rgba(100,116,139,.32)' : 'rgba(71,85,105,.62)';
+    ctx.lineWidth = edge.depth < 0 ? 0.9 : 1.3;
+    ctx.setLineDash(edge.depth < 0 ? [4,4] : []);
+    ctx.beginPath();
+    ctx.moveTo(edge.from.x,edge.from.y);
+    ctx.lineTo(edge.to.x,edge.to.y);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+function drawStudentCloud() {
+  const width = cloudCanvas.width = Math.round(cloudCanvas.clientWidth * devicePixelRatio);
+  const height = cloudCanvas.height = Math.round(cloudCanvas.clientHeight * devicePixelRatio);
+  if (!width || !height) return;
+  const ctx = cloudContext;
+  ctx.clearRect(0,0,width,height);
+  ctx.save();
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const w = width/devicePixelRatio, h = height/devicePixelRatio;
+  const origin = project3D([0,0,0],w,h);
+  const colors = [PALETTE.data,PALETTE.pc2,PALETTE.pc3];
+  const labels = ['Study time','Attendance','Practice tests'];
+  draw3DBox(ctx,w,h);
+
+  for (let axis = 0; axis < 3; axis++) {
+    const end = [0,0,0];
+    end[axis] = 2.35;
+    const projected = project3D(end,w,h);
+    ctx.strokeStyle = 'rgba(71,85,105,.58)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(origin.x,origin.y); ctx.lineTo(projected.x,projected.y); ctx.stroke();
+    ctx.fillStyle = colors[axis];
+    ctx.font = '12px system-ui';
+    ctx.fillText(labels[axis],projected.x + 5,projected.y - 5);
+  }
+
+  studentState.vectors.forEach((vector,index) => {
+    const end = project3D(vector.map(value => value*2.35),w,h);
+    ctx.strokeStyle = COMPONENT_COLORS[index];
+    ctx.globalAlpha = index === 0 ? 0.95 : 0.62;
+    ctx.lineWidth = index === 0 ? 2.8 : 1.8;
+    ctx.setLineDash(index === 0 ? [] : [5,4]);
+    ctx.beginPath(); ctx.moveTo(origin.x,origin.y); ctx.lineTo(end.x,end.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = COMPONENT_COLORS[index];
+    ctx.font = 'bold 12px system-ui';
+    ctx.fillText(`PC${index+1}`,end.x + 5,end.y - 5);
+  });
+
+  const ordered = studentState.standardized.map((point,index) => {
+    const target = reconstruct(point);
+    const shown = point.map((value,j) => value + (target[j]-value)*studentState.progress);
+    return {index, point: shown, target, depth: project3D(shown,w,h).depth};
+  }).sort((a,b) => a.depth - b.depth);
+
+  for (const item of ordered) {
+    const original = studentState.standardized[item.index];
+    const shown = project3D(item.point,w,h);
+    const target = project3D(item.target,w,h);
+    const start = project3D(original,w,h);
+    if (studentState.components < 3) {
+      ctx.strokeStyle = 'rgba(71,85,105,.22)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(start.x,start.y); ctx.lineTo(target.x,target.y); ctx.stroke();
+    }
+    const pointRadius = Math.max(2,Math.min(5,3.2*shown.perspective));
+    ctx.beginPath(); ctx.arc(shown.x,shown.y,pointRadius,0,Math.PI*2);
+    ctx.fillStyle = studentState.progress > 0.98 && studentState.components < 3 ? PALETTE.projection : PALETTE.data;
+    ctx.globalAlpha = Math.max(0.45,Math.min(0.92,0.56+shown.perspective*0.2));
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    if(item.index===studentState.hoverIndex){
+      ctx.beginPath();ctx.arc(shown.x,shown.y,pointRadius+3,0,Math.PI*2);
+      ctx.strokeStyle=PALETTE.pc3;ctx.lineWidth=2;ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawVarianceChart() {
+  const width = varianceCanvas.width = Math.round(varianceCanvas.clientWidth * devicePixelRatio);
+  const height = varianceCanvas.height = Math.round(varianceCanvas.clientHeight * devicePixelRatio);
+  if (!width || !height) return;
+  const ctx = varianceContext;
+  ctx.clearRect(0,0,width,height);
+  ctx.save();
+  ctx.scale(devicePixelRatio,devicePixelRatio);
+  const w = width/devicePixelRatio, h = height/devicePixelRatio;
+  const left = 48, right = 42, top = 24, bottom = 40;
+  const plotH = h-top-bottom, plotW = w-left-right;
+  const total = studentState.values.reduce((sum,value) => sum+value,0);
+  const ratios = studentState.values.map(value => value/total);
+  const barW = Math.min(54,plotW/8);
+  const centers = [0,1,2].map(i => left+plotW*(i+0.5)/3);
+  const columnWidth=plotW/3;
+  studentState.chartHitAreas = [];
+  for(let index=0;index<3;index++){
+    ctx.fillStyle=index<studentState.components?'rgba(37,99,235,.055)':'rgba(148,163,184,.025)';
+    ctx.fillRect(left+index*columnWidth,top,columnWidth,plotH);
+  }
+  ctx.fillStyle=PALETTE.muted;
+  ctx.font='9px system-ui';
+  ctx.textAlign='left';
+  ctx.fillText('Individual share',left,13);
+  ctx.textAlign='right';
+  ctx.fillText('Cumulative share',w-right,13);
+  ctx.font = '11px system-ui';
+  ctx.textAlign = 'right';
+  for (let tick = 0; tick <= 4; tick++) {
+    const value = tick/4;
+    const y = top + plotH*(1-value);
+    ctx.strokeStyle = 'rgba(148,163,184,.24)';
+    ctx.beginPath(); ctx.moveTo(left,y); ctx.lineTo(w-right,y); ctx.stroke();
+    ctx.fillStyle = PALETTE.muted;
+    ctx.fillText(`${Math.round(value*100)}%`,left-7,y+4);
+  }
+  ctx.textAlign='left';
+  for(const tick of [0,0.5,1]){
+    ctx.fillStyle=PALETTE.muted;
+    ctx.fillText(`${Math.round(tick*100)}%`,w-right+6,top+plotH*(1-tick)+4);
+  }
+  let cumulative = 0;
+  const cumulativePoints = [];
+  ratios.forEach((ratio,index) => {
+    cumulative += ratio;
+    const columnLeft=left+index*columnWidth;
+    const barH = ratio*plotH;
+    const barTop=top+plotH-barH;
+    ctx.fillStyle = COMPONENT_COLORS[index];
+    ctx.beginPath();
+    ctx.roundRect(centers[index]-barW/2,barTop,barW,barH,5);
+    ctx.fill();
+    if(index<studentState.components){
+      ctx.strokeStyle=COMPONENT_COLORS[index];
+      ctx.lineWidth=2;
+      ctx.strokeRect(centers[index]-barW/2-2,barTop-2,barW+4,barH+4);
+    }
+    ctx.fillStyle = PALETTE.text;
+    ctx.textAlign = 'center';
+    ctx.font='600 11px system-ui';
+    ctx.fillText(`${(ratio*100).toFixed(1)}%`,centers[index],top+plotH-barH-7);
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font='11px system-ui';
+    ctx.fillText(`PC${index+1}`,centers[index],h-12);
+    cumulativePoints.push({x:centers[index],y:top+plotH*(1-cumulative),ratio,cumulative});
+    studentState.chartHitAreas.push({
+      left:columnLeft*devicePixelRatio,
+      right:(columnLeft+columnWidth)*devicePixelRatio,
+      top:top*devicePixelRatio,
+      bottom:(top+plotH)*devicePixelRatio,
+      index,
+      ratio,
+      cumulative,
+    });
+  });
+  ctx.strokeStyle = PALETTE.projection;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  cumulativePoints.forEach((point,index) => {
+    if (index === 0) ctx.moveTo(point.x,point.y);
+    else ctx.lineTo(point.x,point.y);
+  });
+  ctx.stroke();
+  cumulativePoints.forEach(point => {
+    ctx.beginPath(); ctx.arc(point.x,point.y,4,0,Math.PI*2);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle=PALETTE.projection;ctx.lineWidth=2;ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function updateStudentMetrics() {
+  const total = studentState.values.reduce((sum,value)=>sum+value,0);
+  const retained = studentState.values.slice(0,studentState.components).reduce((sum,value)=>sum+value,0)/total;
+  const retainedLabel = `${(retained*100).toFixed(1)}%`;
+  document.getElementById('componentValue').textContent = studentState.components;
+  document.getElementById('dimensionsAfter').textContent = studentState.components;
+  document.getElementById('retainedMetric').textContent = retainedLabel;
+  document.getElementById('discardedMetric').textContent = `${((1-retained)*100).toFixed(1)}%`;
+  document.getElementById('pc1Metric').textContent = `${(studentState.values[0]/total*100).toFixed(1)}%`;
+  document.getElementById('retainedText').textContent = retainedLabel;
+  document.getElementById('chartK').textContent = `${studentState.components} component${studentState.components === 1 ? '' : 's'}`;
+}
+
+function drawStudentExample() {
+  updateStudentMetrics();
+  drawStudentCloud();
+  drawVarianceChart();
+}
+
+function setCameraView(view) {
+  const views = {
+    front: {yaw:0,pitch:0},
+    side: {yaw:Math.PI/2,pitch:0},
+    top: {yaw:0,pitch:1.48},
+    isometric: {yaw:-0.72,pitch:0.58},
+  };
+  studentState.yaw = views[view].yaw;
+  studentState.pitch = views[view].pitch;
+  studentState.view = view;
+  document.querySelectorAll('[data-camera-view]').forEach(button => {
+    button.setAttribute('aria-pressed',String(button.dataset.cameraView === view));
+  });
+  drawStudentCloud();
+}
+
+function chartAreaAt(canvas,event,areas) {
+  const rect=canvas.getBoundingClientRect();
+  const x=(event.clientX-rect.left)*devicePixelRatio;
+  const y=(event.clientY-rect.top)*devicePixelRatio;
+  return areas.find(area=>x>=area.left&&x<=area.right&&y>=area.top&&y<=area.bottom);
+}
+
+/* ============================================================
+   DRAW ALL
+   ============================================================ */
+function drawAll() {
+  drawMain();
+  drawProjection();
+  drawScree();
+  updateStatus();
+}
+
+function showTab(tabId) {
+  document.querySelectorAll('[role="tab"]').forEach(tab => {
+    const selected = tab.id === tabId;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+  });
+  if (tabId === 'tab-2d') drawAll();
+  if (tabId === 'tab-3d') drawStudentExample();
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+document.querySelectorAll('[role="tab"]').forEach(tab => {
+  tab.addEventListener('click', () => showTab(tab.id));
+  tab.addEventListener('keydown', event => {
+    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    event.preventDefault();
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const current = tabs.indexOf(tab);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length-1 :
+      (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    showTab(tabs[next].id);
+    tabs[next].focus();
+  });
+});
+document.querySelectorAll('[data-open-tab]').forEach(button => {
+  button.addEventListener('click', () => showTab(button.dataset.openTab));
+});
+
+document.getElementById('dataset').onchange = (e) => {
+  state.points = DATASETS[e.target.value]();
+  computeAll();
+  drawAll();
+};
+
+document.getElementById('angle').oninput = (e) => {
+  state.chosenAngle = parseFloat(e.target.value) * Math.PI / 180;
+  document.getElementById('angleVal').textContent = e.target.value + '°';
+  drawAll();
+};
+
+document.getElementById('btnAuto').onclick = () => {
+  const pc1 = state.eigs.vecs[0];
+  let a = angleOf(pc1);
+  if (a < 0) a += Math.PI;
+  const deg = (a * 180/Math.PI) % 180;
+  state.chosenAngle = a;
+  document.getElementById('angle').value = deg.toFixed(0);
+  document.getElementById('angleVal').textContent = deg.toFixed(0) + '°';
+  drawAll();
+};
+
+document.getElementById('btnRandom').onclick = () => {
+  const deg = Math.floor(Math.random() * 180);
+  state.chosenAngle = deg * Math.PI / 180;
+  document.getElementById('angle').value = deg;
+  document.getElementById('angleVal').textContent = deg + '°';
+  drawAll();
+};
+
+screeCanvas.addEventListener('pointermove',event=>{
+  const area=chartAreaAt(screeCanvas,event,state.screeHitAreas);
+  screeCanvas.style.cursor=area?'pointer':'default';
+  if(!area){tooltip.style.display='none';return;}
+  const value=state.eigs.vals[area.index];
+  showTooltip(event,`PC${area.index+1} · eigenvalue ${value.toFixed(2)} · ${(area.share*100).toFixed(1)}% of variance · ${(area.cumulative*100).toFixed(1)}% cumulative. Click to align the cyan candidate axis with this PC.`);
+});
+screeCanvas.addEventListener('pointerleave',()=>{screeCanvas.style.cursor='default';tooltip.style.display='none';});
+screeCanvas.addEventListener('click',event=>{
+  const area=chartAreaAt(screeCanvas,event,state.screeHitAreas);
+  if(!area)return;
+  let angle=angleOf(state.eigs.vecs[area.index]);
+  angle=((angle%Math.PI)+Math.PI)%Math.PI;
+  const degrees=Math.round(angle*180/Math.PI)%180;
+  state.chosenAngle=degrees*Math.PI/180;
+  document.getElementById('angle').value=degrees;
+  document.getElementById('angleVal').textContent=`${degrees}°`;
+  drawAll();
+});
+varianceCanvas.addEventListener('pointermove',event=>{
+  const area=chartAreaAt(varianceCanvas,event,studentState.chartHitAreas);
+  varianceCanvas.style.cursor=area?'pointer':'default';
+  if(!area){tooltip.style.display='none';return;}
+  showTooltip(event,`PC${area.index+1} · ${(area.ratio*100).toFixed(1)}% explained · ${(area.cumulative*100).toFixed(1)}% cumulative. Click to retain the first ${area.index+1} component${area.index===0?'':'s'}.`);
+});
+varianceCanvas.addEventListener('pointerleave',()=>{varianceCanvas.style.cursor='default';tooltip.style.display='none';});
+varianceCanvas.addEventListener('click',event=>{
+  const area=chartAreaAt(varianceCanvas,event,studentState.chartHitAreas);
+  if(!area)return;
+  studentState.components=area.index+1;
+  studentState.progress=1;
+  studentState.animating=false;
+  document.getElementById('componentCount').value=studentState.components;
+  document.getElementById('animateProjection').textContent='▶ Animate projection';
+  drawStudentExample();
+});
+
+document.getElementById('componentCount').addEventListener('input', event => {
+  studentState.components = Number(event.target.value);
+  studentState.progress = 1;
+  studentState.animating = false;
+  document.getElementById('animateProjection').textContent = '▶ Animate projection';
+  drawStudentExample();
+});
+document.getElementById('animateProjection').addEventListener('click', event => {
+  const button = event.currentTarget;
+  if (studentState.animating) {
+    studentState.animating = false;
+    studentState.progress = 1;
+    button.textContent = '▶ Animate projection';
+    drawStudentCloud();
+    return;
+  }
+  if (studentState.components === 3) {
+    studentState.progress = 1;
+    drawStudentCloud();
+    button.textContent = 'All 3 components kept';
+    setTimeout(() => { button.textContent = '▶ Animate projection'; }, 1400);
+    return;
+  }
+  studentState.progress = 0;
+  studentState.animating = true;
+  button.textContent = '■ Stop animation';
+  const start = performance.now();
+  const animate = now => {
+    if (!studentState.animating) return;
+    studentState.progress = Math.min(1,(now-start)/1500);
+    drawStudentCloud();
+    if (studentState.progress < 1) requestAnimationFrame(animate);
+    else {
+      studentState.animating = false;
+      button.textContent = '↻ Animate again';
+    }
+  };
+  requestAnimationFrame(animate);
+});
+document.getElementById('resetView').addEventListener('click', () => {
+  studentState.zoom = 1;
+  document.getElementById('zoom3d').value = '1';
+  setCameraView('isometric');
+});
+document.querySelectorAll('[data-camera-view]').forEach(button => {
+  button.addEventListener('click', () => setCameraView(button.dataset.cameraView));
+});
+document.getElementById('zoom3d').addEventListener('input', event => {
+  studentState.zoom = Number(event.target.value);
+  drawStudentCloud();
+});
+cloudCanvas.addEventListener('pointerdown', event => {
+  studentState.pointer = {x:event.clientX,y:event.clientY};
+  cloudCanvas.setPointerCapture(event.pointerId);
+});
+cloudCanvas.addEventListener('pointermove', event => {
+  if (!studentState.pointer) {
+    const rect=cloudCanvas.getBoundingClientRect();
+    const x=event.clientX-rect.left,y=event.clientY-rect.top;
+    let nearest=-1,nearestDistance=12;
+    studentState.standardized.forEach((point,index)=>{
+      const target=reconstruct(point);
+      const shown=point.map((value,j)=>value+(target[j]-value)*studentState.progress);
+      const screen=project3D(shown,cloudCanvas.clientWidth,cloudCanvas.clientHeight);
+      const distance=Math.hypot(screen.x-x,screen.y-y);
+      if(distance<nearestDistance){nearest=index;nearestDistance=distance;}
+    });
+    if(nearest!==studentState.hoverIndex){
+      studentState.hoverIndex=nearest;
+      drawStudentCloud();
+    }
+    if(nearest>=0){
+      const values=studentState.points[nearest];
+      showTooltip(event,`Student ${nearest+1} · Study ${values[0].toFixed(1)} h/week · Attendance ${values[1].toFixed(1)}% · Practice ${values[2].toFixed(1)} tests/month`);
+    }else{
+      tooltip.style.display='none';
+    }
+    return;
+  }
+  if (studentState.view) {
+    studentState.view = null;
+    document.querySelectorAll('[data-camera-view]').forEach(button => button.setAttribute('aria-pressed','false'));
+  }
+  studentState.yaw += (event.clientX-studentState.pointer.x)*0.01;
+  studentState.pitch = Math.max(-1.5,Math.min(1.5,
+    studentState.pitch+(event.clientY-studentState.pointer.y)*0.01
+  ));
+  studentState.pointer = {x:event.clientX,y:event.clientY};
+  drawStudentCloud();
+});
+cloudCanvas.addEventListener('pointerup', () => { studentState.pointer = null; });
+cloudCanvas.addEventListener('pointercancel', () => { studentState.pointer = null; });
+cloudCanvas.addEventListener('pointerleave',()=>{
+  if(studentState.pointer)return;
+  studentState.hoverIndex=-1;
+  tooltip.style.display='none';
+  drawStudentCloud();
+});
+cloudCanvas.addEventListener('wheel', event => {
+  event.preventDefault();
+  studentState.zoom = Math.max(0.75,Math.min(1.4,studentState.zoom+(event.deltaY < 0 ? 0.05 : -0.05)));
+  document.getElementById('zoom3d').value = studentState.zoom.toFixed(2);
+  drawStudentCloud();
+}, {passive:false});
+
+// hover
+mainCanvas.addEventListener('mousemove', (e) => {
+  const rect = mainCanvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * devicePixelRatio;
+  const my = (e.clientY - rect.top) * devicePixelRatio;
+  const tf = state.transform;
+  if (!tf) return;
+  let found = -1;
+  for (let i=0; i<state.points.length; i++) {
+    const s = toScreen(state.points[i], tf);
+    if (Math.hypot(s[0]-mx, s[1]-my) < 12*devicePixelRatio) { found = i; break; }
+  }
+  if (found !== state.hoverIdx) {
+    state.hoverIdx = found;
+    drawMain();
+  }
+  if (found >= 0) {
+    showTooltip(e,`Point ${found+1} · (${state.points[found][0].toFixed(2)}, ${state.points[found][1].toFixed(2)})`);
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+mainCanvas.addEventListener('mouseleave', () => {
+  state.hoverIdx = -1;
+  tooltip.style.display = 'none';
+  drawMain();
+});
+
+window.addEventListener('resize', () => {
+  const activeTab = document.querySelector('[role="tab"][aria-selected="true"]');
+  if (activeTab?.id === 'tab-2d') drawAll();
+  if (activeTab?.id === 'tab-3d') drawStudentExample();
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+state.points = DATASETS.correlated();
+computeAll();
+prepareStudentPca();
+</script>
+</body>
+</html>
